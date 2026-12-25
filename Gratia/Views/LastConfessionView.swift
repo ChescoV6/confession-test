@@ -2,9 +2,7 @@ import SwiftUI
 
 struct LastConfessionView: View {
     @Bindable var session: ConfessionSession
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var amountFocused: Bool
-    @Namespace private var choiceNamespace
 
     var body: some View {
         ZStack {
@@ -99,7 +97,7 @@ struct LastConfessionView: View {
                     .frame(maxWidth: .infinity, minHeight: 56)
                     .background(
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .fill(GratiaTheme.background)
+                            .fill(amountFieldFill)
                     )
                     .overlay(alignment: .leading) {
                         if session.lastConfessionAmount.isEmpty {
@@ -117,12 +115,12 @@ struct LastConfessionView: View {
                     )
                     .accessibilityLabel("Number")
 
-                if showsAmountPrompt {
-                    Text("Enter a number greater than zero, or choose an option below.")
-                        .font(.footnote)
-                        .foregroundStyle(GratiaTheme.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                Text("Enter a number greater than zero, or choose an option below.")
+                    .font(.footnote)
+                    .foregroundStyle(GratiaTheme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .opacity(showsAmountPrompt ? 1 : 0)
+                    .accessibilityHidden(!showsAmountPrompt)
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -139,7 +137,8 @@ struct LastConfessionView: View {
                 options: unitOptions,
                 selection: $session.lastConfessionUnit,
                 title: { $0?.title ?? "" },
-                preferredColumns: 4
+                preferredColumns: 4,
+                isDimmed: !isDurationActive
             )
         }
     }
@@ -151,11 +150,9 @@ struct LastConfessionView: View {
                 .foregroundStyle(GratiaTheme.secondaryText)
                 .accessibilityAddTraits(.isHeader)
 
-            GlassEffectContainer(spacing: 12) {
-                VStack(spacing: 12) {
-                    specialChoiceButton(.unknown, title: "I don't remember")
-                    specialChoiceButton(.first, title: "This is my first confession")
-                }
+            VStack(spacing: 12) {
+                specialChoiceRow(.unknown, title: "I don't remember")
+                specialChoiceRow(.first, title: "This is my first confession")
             }
         }
     }
@@ -207,34 +204,50 @@ struct LastConfessionView: View {
     }
 
     private var showsAmountPrompt: Bool {
-        isDurationActive && session.durationAmount == nil
+        session.durationAmount == nil
+    }
+
+    private var amountFieldFill: Color {
+        isDurationActive ? GratiaTheme.background : GratiaTheme.background.opacity(0.55)
     }
 
     private var amountBorderColor: Color {
         guard isDurationActive else {
-            return GratiaTheme.ivory.opacity(0.12)
+            return GratiaTheme.ivory.opacity(0.10)
         }
         return amountFocused ? GratiaTheme.accent : GratiaTheme.accent.opacity(0.5)
     }
 
-    private func specialChoiceButton(_ kind: LastConfessionKind, title: String) -> some View {
+    private func specialChoiceRow(_ kind: LastConfessionKind, title: String) -> some View {
         let isSelected = session.lastConfessionKind == kind
-        let glass: Glass = isSelected
-            ? .regular.tint(GratiaTheme.accentDeep).interactive()
-            : .regular.interactive()
 
         return Button {
             amountFocused = false
-            withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) {
-                session.lastConfessionKind = kind
-                session.lastConfessionUnit = nil
+            withAnimation(.easeOut(duration: 0.15)) {
+                if isSelected {
+                    session.lastConfessionKind = .duration
+                    if session.lastConfessionUnit == nil {
+                        session.lastConfessionUnit = .weeks
+                    }
+                } else {
+                    session.lastConfessionKind = kind
+                    session.lastConfessionUnit = nil
+                }
             }
         } label: {
             HStack(alignment: .center, spacing: 12) {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(isSelected ? GratiaTheme.accent : GratiaTheme.ivory)
-                    .accessibilityHidden(true)
+                ZStack {
+                    Image(systemName: "circle")
+                        .foregroundStyle(GratiaTheme.ivory)
+                        .opacity(isSelected ? 0 : 1)
+
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(GratiaTheme.accent)
+                        .opacity(isSelected ? 1 : 0)
+                }
+                .font(.title3.weight(.semibold))
+                .frame(minWidth: 24, minHeight: 24)
+                .accessibilityHidden(true)
 
                 Text(title)
                     .font(.body.weight(.semibold))
@@ -250,15 +263,14 @@ struct LastConfessionView: View {
             .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .buttonStyle(.plain)
-        .glassEffect(
-            glass,
-            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
-        )
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(isSelected ? GratiaTheme.accent.opacity(0.9) : Color.clear, lineWidth: 1.5)
+                .strokeBorder(
+                    isSelected ? GratiaTheme.accent : GratiaTheme.ivory.opacity(0.10),
+                    lineWidth: 1.5
+                )
         )
-        .glassEffectID(kind, in: choiceNamespace)
         .accessibilityLabel(Text(title))
         .accessibilityValue(Text(isSelected ? "Selected" : "Not selected"))
         .gratiaSelected(isSelected)

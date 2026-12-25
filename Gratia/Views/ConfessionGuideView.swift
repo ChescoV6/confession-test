@@ -5,6 +5,7 @@ struct ConfessionGuideView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .title2) private var spokenBaseSize: CGFloat = 23
     @ScaledMetric(relativeTo: .body) private var instructionBaseSize: CGFloat = 16
+    @ScaledMetric(relativeTo: .headline) private var sizeButtonSide: CGFloat = 44
 
     private var spokenSize: CGFloat {
         spokenBaseSize * session.currentTextScale
@@ -41,7 +42,7 @@ struct ConfessionGuideView: View {
             }
             .scrollEdgeEffectStyle(.soft, for: .top)
             .scrollEdgeEffectStyle(.soft, for: .bottom)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+            .safeAreaBar(edge: .bottom, spacing: 0) {
                 bottomBar
             }
         }
@@ -214,15 +215,14 @@ struct ConfessionGuideView: View {
                     session.decreaseTextSize()
                 }
             } label: {
-                Text("A−")
-                    .font(.headline)
-                    .lineLimit(nil)
-                    .padding(.horizontal, 4)
+                Image(systemName: "textformat.size.smaller")
+                    .font(.headline.weight(.semibold))
+                    .frame(width: sizeButtonSide, height: sizeButtonSide)
+                    .contentShape(Circle())
             }
             .buttonStyle(.glass)
             .tint(GratiaTheme.ivory)
-            .controlSize(.large)
-            .buttonBorderShape(.capsule)
+            .buttonBorderShape(.circle)
             .disabled(!session.canDecreaseTextSize)
             .accessibilityLabel(Text("Decrease text size"))
             .accessibilityHint(Text("Makes the guide text smaller"))
@@ -232,15 +232,14 @@ struct ConfessionGuideView: View {
                     session.increaseTextSize()
                 }
             } label: {
-                Text("A+")
-                    .font(.headline)
-                    .lineLimit(nil)
-                    .padding(.horizontal, 4)
+                Image(systemName: "textformat.size.larger")
+                    .font(.headline.weight(.semibold))
+                    .frame(width: sizeButtonSide, height: sizeButtonSide)
+                    .contentShape(Circle())
             }
             .buttonStyle(.glass)
             .tint(GratiaTheme.ivory)
-            .controlSize(.large)
-            .buttonBorderShape(.capsule)
+            .buttonBorderShape(.circle)
             .disabled(!session.canIncreaseTextSize)
             .accessibilityLabel(Text("Increase text size"))
             .accessibilityHint(Text("Makes the guide text larger"))
