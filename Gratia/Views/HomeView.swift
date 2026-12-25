@@ -3,6 +3,7 @@ import SwiftUI
 struct HomeView: View {
     @Bindable var session: ConfessionSession
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .headline) private var settingsButtonSide: CGFloat = 44
 
     var body: some View {
         ZStack {
@@ -11,7 +12,12 @@ struct HomeView: View {
             GeometryReader { proxy in
                 ScrollView {
                     VStack(spacing: 0) {
-                        Spacer(minLength: 24)
+                        HStack(spacing: 0) {
+                            Spacer(minLength: 0)
+                            settingsButton
+                        }
+
+                        Spacer(minLength: 12)
 
                         GratiaLogoView(maxWidth: 360)
                             .padding(.horizontal, 4)
@@ -64,7 +70,7 @@ struct HomeView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(.horizontal, 24)
-                    .padding(.vertical, 12)
+                    .padding(.vertical, 8)
                     .frame(maxWidth: .infinity, minHeight: proxy.size.height)
                 }
                 .scrollBounceBehavior(.basedOnSize)
@@ -81,5 +87,20 @@ struct HomeView: View {
                 .presentationDragIndicator(.visible)
                 .presentationBackground(GratiaTheme.background)
         }
+    }
+
+    private var settingsButton: some View {
+        Button {
+            session.path.append(.settings)
+        } label: {
+            Image(systemName: "gearshape")
+                .font(.headline.weight(.semibold))
+                .frame(width: settingsButtonSide, height: settingsButtonSide)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.glass)
+        .tint(GratiaTheme.ivory)
+        .buttonBorderShape(.circle)
+        .accessibilityLabel(Text("Settings"))
     }
 }

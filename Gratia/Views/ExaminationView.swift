@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ExaminationView: View {
     @Bindable var session: ConfessionSession
+    @Environment(GratiaSettings.self) private var settings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var somethingElseFocused: Bool
     @State private var isShowingClearConfirmation = false
@@ -11,11 +12,13 @@ struct ExaminationView: View {
             GratiaBackground()
 
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                LazyVStack(alignment: .leading, spacing: 0) {
                     header
 
                     ForEach(ExaminationItem.Section.allCases) { section in
-                        Section {
+                        VStack(alignment: .leading, spacing: 0) {
+                            ExaminationSectionHeader(title: section.title)
+
                             VStack(spacing: 10) {
                                 ForEach(ExaminationItem.items(in: section)) { item in
                                     SinRow(
@@ -28,8 +31,6 @@ struct ExaminationView: View {
                             }
                             .padding(.horizontal, 18)
                             .padding(.bottom, 18)
-                        } header: {
-                            ExaminationSectionHeader(title: section.title)
                         }
                     }
 
@@ -44,7 +45,9 @@ struct ExaminationView: View {
             }
         }
         .gratiaScreenChrome()
-        .sensoryFeedback(.selection, trigger: session.selectedIDs)
+        .sensoryFeedback(.selection, trigger: session.selectedIDs) { _, _ in
+            settings.hapticsEnabled
+        }
         .confirmationDialog(
             "Clear everything you have entered?",
             isPresented: $isShowingClearConfirmation,
@@ -238,14 +241,8 @@ private struct ExaminationSectionHeader: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 20)
-            .padding(.top, 12)
+            .padding(.top, 4)
             .padding(.bottom, 10)
-            .background(GratiaTheme.background)
-            .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(GratiaTheme.accent.opacity(0.22))
-                    .frame(height: 1)
-            }
             .accessibilityAddTraits(.isHeader)
     }
 }

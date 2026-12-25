@@ -2,17 +2,17 @@ import SwiftUI
 
 struct ConfessionGuideView: View {
     @Bindable var session: ConfessionSession
+    @Environment(GratiaSettings.self) private var settings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .title2) private var spokenBaseSize: CGFloat = 23
     @ScaledMetric(relativeTo: .body) private var instructionBaseSize: CGFloat = 16
-    @ScaledMetric(relativeTo: .headline) private var sizeButtonSide: CGFloat = 44
 
     private var spokenSize: CGFloat {
-        spokenBaseSize * session.currentTextScale
+        spokenBaseSize * settings.currentTextScale
     }
 
     private var instructionSize: CGFloat {
-        instructionBaseSize * session.currentTextScale
+        instructionBaseSize * settings.currentTextScale
     }
 
     private var listSpacing: CGFloat {
@@ -47,9 +47,13 @@ struct ConfessionGuideView: View {
             }
         }
         .gratiaScreenChrome()
-        .keepScreenAwakeWhileVisible()
-        .sensoryFeedback(.selection, trigger: session.prayerChoice)
-        .sensoryFeedback(.selection, trigger: session.guideTextScaleStep)
+        .keepScreenAwakeWhileVisible(settings.keepScreenAwake)
+        .sensoryFeedback(.selection, trigger: session.prayerChoice) { _, _ in
+            settings.hapticsEnabled
+        }
+        .sensoryFeedback(.selection, trigger: settings.textScaleStep) { _, _ in
+            settings.hapticsEnabled
+        }
     }
 
     private var intro: some View {
@@ -210,39 +214,23 @@ struct ConfessionGuideView: View {
 
     private var textSizeControls: some View {
         HStack(spacing: 10) {
-            Button {
+            TextSizeGlassButton(
+                adjustment: .decrease,
+                isEnabled: settings.canDecreaseTextSize
+            ) {
                 withAnimation(reduceMotion ? nil : .smooth(duration: 0.2)) {
-                    session.decreaseTextSize()
+                    settings.decreaseTextSize()
                 }
-            } label: {
-                Image(systemName: "textformat.size.smaller")
-                    .font(.headline.weight(.semibold))
-                    .frame(width: sizeButtonSide, height: sizeButtonSide)
-                    .contentShape(Circle())
             }
-            .buttonStyle(.glass)
-            .tint(GratiaTheme.ivory)
-            .buttonBorderShape(.circle)
-            .disabled(!session.canDecreaseTextSize)
-            .accessibilityLabel(Text("Decrease text size"))
-            .accessibilityHint(Text("Makes the guide text smaller"))
 
-            Button {
+            TextSizeGlassButton(
+                adjustment: .increase,
+                isEnabled: settings.canIncreaseTextSize
+            ) {
                 withAnimation(reduceMotion ? nil : .smooth(duration: 0.2)) {
-                    session.increaseTextSize()
+                    settings.increaseTextSize()
                 }
-            } label: {
-                Image(systemName: "textformat.size.larger")
-                    .font(.headline.weight(.semibold))
-                    .frame(width: sizeButtonSide, height: sizeButtonSide)
-                    .contentShape(Circle())
             }
-            .buttonStyle(.glass)
-            .tint(GratiaTheme.ivory)
-            .buttonBorderShape(.circle)
-            .disabled(!session.canIncreaseTextSize)
-            .accessibilityLabel(Text("Increase text size"))
-            .accessibilityHint(Text("Makes the guide text larger"))
         }
     }
 

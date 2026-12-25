@@ -1,4 +1,3 @@
-import CoreGraphics
 import Foundation
 import Observation
 
@@ -6,11 +5,7 @@ enum AppRoute: Hashable, Sendable {
     case examination
     case lastConfession
     case guide
-}
-
-enum GuideTextSizing {
-    static let scales: [CGFloat] = [0.85, 1.0, 1.15, 1.3, 1.45, 1.6]
-    static let defaultStep = 1
+    case settings
 }
 
 @MainActor
@@ -25,7 +20,6 @@ final class ConfessionSession {
     var lastConfessionUnit: TimeUnit? = .weeks
 
     var prayerChoice: PrayerOption = .actOfContrition
-    var guideTextScaleStep: Int = GuideTextSizing.defaultStep
     var isShowingHowItWorks = false
 
     var trimmedSomethingElse: String {
@@ -74,19 +68,6 @@ final class ConfessionSession {
         }
     }
 
-    var currentTextScale: CGFloat {
-        let index = min(max(guideTextScaleStep, 0), GuideTextSizing.scales.count - 1)
-        return GuideTextSizing.scales[index]
-    }
-
-    var canDecreaseTextSize: Bool {
-        guideTextScaleStep > 0
-    }
-
-    var canIncreaseTextSize: Bool {
-        guideTextScaleStep < GuideTextSizing.scales.count - 1
-    }
-
     func toggleSelection(_ id: ExaminationItem.ID) {
         if selectedIDs.contains(id) {
             selectedIDs.remove(id)
@@ -100,19 +81,12 @@ final class ConfessionSession {
         somethingElse = ""
     }
 
-    func showGuide() {
+    func showGuide(defaultPrayer: PrayerOption) {
         guard canShowGuide else {
             return
         }
+        prayerChoice = defaultPrayer
         path.append(.guide)
-    }
-
-    func decreaseTextSize() {
-        guideTextScaleStep = max(0, guideTextScaleStep - 1)
-    }
-
-    func increaseTextSize() {
-        guideTextScaleStep = min(GuideTextSizing.scales.count - 1, guideTextScaleStep + 1)
     }
 
     func finish() {
@@ -127,7 +101,6 @@ final class ConfessionSession {
         lastConfessionAmount = ""
         lastConfessionUnit = .weeks
         prayerChoice = .actOfContrition
-        guideTextScaleStep = GuideTextSizing.defaultStep
         isShowingHowItWorks = false
     }
 }

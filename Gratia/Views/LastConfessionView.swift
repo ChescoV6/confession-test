@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LastConfessionView: View {
     @Bindable var session: ConfessionSession
+    @Environment(GratiaSettings.self) private var settings
     @FocusState private var amountFocused: Bool
 
     var body: some View {
@@ -27,7 +28,9 @@ struct LastConfessionView: View {
             }
         }
         .gratiaScreenChrome()
-        .sensoryFeedback(.selection, trigger: selectionFeedbackTrigger)
+        .sensoryFeedback(.selection, trigger: selectionFeedbackTrigger) { _, _ in
+            settings.hapticsEnabled
+        }
         .onChange(of: amountFocused) { _, isFocused in
             if isFocused && session.lastConfessionKind != .duration {
                 session.lastConfessionKind = .duration
@@ -161,7 +164,7 @@ struct LastConfessionView: View {
         GlassEffectContainer(spacing: 12) {
             Button {
                 amountFocused = false
-                session.showGuide()
+                session.showGuide(defaultPrayer: settings.defaultPrayer)
             } label: {
                 Text("Show my guide")
                     .font(.headline)

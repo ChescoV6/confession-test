@@ -53,10 +53,15 @@ private struct GratiaScreenChrome: ViewModifier {
 
 @MainActor
 private struct KeepScreenAwakeModifier: ViewModifier {
+    let isEnabled: Bool
+
     func body(content: Content) -> some View {
         content
             .onAppear {
-                UIApplication.shared.isIdleTimerDisabled = true
+                UIApplication.shared.isIdleTimerDisabled = isEnabled
+            }
+            .onChange(of: isEnabled) { _, newValue in
+                UIApplication.shared.isIdleTimerDisabled = newValue
             }
             .onDisappear {
                 UIApplication.shared.isIdleTimerDisabled = false
@@ -70,8 +75,8 @@ extension View {
         modifier(GratiaScreenChrome())
     }
 
-    func keepScreenAwakeWhileVisible() -> some View {
-        modifier(KeepScreenAwakeModifier())
+    func keepScreenAwakeWhileVisible(_ isEnabled: Bool) -> some View {
+        modifier(KeepScreenAwakeModifier(isEnabled: isEnabled))
     }
 
     @ViewBuilder
