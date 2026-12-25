@@ -1,0 +1,186 @@
+name: Build Gratia IPA
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gratia-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  XCODEGEN_VERSION: "2.49.1"
+  XCODEGEN_SHA256: "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b"
+  DERIVED_DATA_PATH: "${{ github.workspace }}/build/DerivedData"
+  BUILD_LOG: "${{ github.workspace }}/build/xcodebuild.log"
+
+jobs:
+  build:
+    name: Build unsigned Gratia.ipa
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check for official logo
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -f "gratia-logo.png" ]]; then
+            echo "::error file=gratia-logo.png::Missing gratia-logo.png at the repository root. Upload the official 2172x724 transparent PNG as gratia-logo.png and re-run this workflow."
+            exit 1
+          fi
+
+      - name: Sync official logo into asset catalog
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp gratia-logo.png Gratia/Resources/Assets.xcassets/GratiaLogo.imageset/gratia-logo.png
+          cmp gratia-logo.png Gratia/Resources/Assets.xcassets/GratiaLogo.imageset/gratia-logo.png
+
+      - name: Show Xcode version
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install Pillow
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install "pillow==13.0.0"
+
+      - name: Generate app icon
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/generate_icon.py
+
+      - name: Install XcodeGen
+        shell: bash
+        run: |
+          set -euo pipefail
+          TOOLS_DIR="$RUNNER_TEMP/xcodegen-download"
+          INSTALL_DIR="$RUNNER_TEMP/xcodegen-install"
+          rm -rf "$TOOLS_DIR" "$INSTALL_DIR"
+          mkdir -p "$TOOLS_DIR" "$INSTALL_DIR"
+          ZIP="$TOOLS_DIR/xcodegen.zip"
+          curl -fsSL --retry 3 -o "$ZIP" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  ${ZIP}" | shasum -a 256 -c -
+          unzip -q "$ZIP" -d "$TOOLS_DIR"
+          bash "$TOOLS_DIR/xcodegen/install.sh" "$INSTALL_DIR"
+          chmod +x "$INSTALL_DIR/bin/xcodegen"
+          echo "$INSTALL_DIR/bin" >> "$GITHUB_PATH"
+          "$INSTALL_DIR/bin/xcodegen" --version
+
+      - name: Generate Xcode project
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodegen generate --spec project.yml
+
+      - name: Build Release for generic iOS device
+        id: xcodebuild
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          set -o pipefail
+          xcodebuild \
+            -project Gratia.xcodeproj \
+            -scheme Gratia \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$DERIVED_DATA_PATH" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build 2>&1 | tee "$BUILD_LOG"
+
+      - name: Print compiler errors
+        if: failure()
+        shell: bash
+        run: |
+          echo "::group::Compiler errors and build diagnostics"
+          if [[ -f "$BUILD_LOG" ]]; then
+            grep -nE "error:|fatal error:|BUILD FAILED|The following build commands failed" "$BUILD_LOG" | tail -n 160 || true
+          else
+            echo "No xcodebuild log was produced before the failure. Check the failing step above."
+          fi
+          echo "::endgroup::"
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Gratia-build-log
+          path: build/xcodebuild.log
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_PATH="$DERIVED_DATA_PATH/Build/Products/Release-iphoneos/Gratia.app"
+          if [[ ! -d "$APP_PATH" ]]; then
+            echo "::error::Gratia.app was not found at $APP_PATH"
+            exit 1
+          fi
+          rm -rf build/Payload build/Gratia.ipa
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/Gratia.app
+          (cd build && zip -qry Gratia.ipa Payload)
+          ls -lh build/Gratia.ipa
+
+      - name: Verify IPA contents
+        shell: bash
+        run: |
+          set -euo pipefail
+          IPA="build/Gratia.ipa"
+          test -s "$IPA"
+          ENTRIES="$(unzip -Z1 "$IPA")"
+          for required in \
+            "Payload/Gratia.app/Gratia" \
+            "Payload/Gratia.app/Assets.car" \
+            "Payload/Gratia.app/Info.plist"
+          do
+            if ! grep -Fxq "$required" <<< "$ENTRIES"; then
+              echo "::error::IPA verification failed: missing $required"
+              printf '%s\n' "$ENTRIES"
+              exit 1
+            fi
+          done
+          PLIST="build/Payload/Gratia.app/Info.plist"
+          BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")"
+          VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")"
+          test "$BUNDLE_ID" = "com.gratia.confession"
+          test "$VERSION" = "1.0"
+          echo "Verified unsigned IPA: bundle ID $BUNDLE_ID, version $VERSION"
+          unzip -l "$IPA"
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Gratia-unsigned-ipa
+          path: build/Gratia.ipa
+          if-no-files-found: error
+          retention-days: 30
