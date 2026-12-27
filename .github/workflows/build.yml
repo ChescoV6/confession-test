@@ -202,7 +202,7 @@ jobs:
           BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")"
           VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")"
           BUILD_NUMBER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")"
-          test "$BUNDLE_ID" = "io.github.ChescoV6.confession-test"
+          test "$BUNDLE_ID" = "io.github.ChescoV6.Gratia"
           test "$VERSION" = "1.0"
           test "$BUILD_NUMBER" = "$GITHUB_RUN_NUMBER"
           echo "Verified unsigned IPA: bundle ID $BUNDLE_ID, version $VERSION, build $BUILD_NUMBER"
@@ -215,3 +215,129 @@ jobs:
           path: build/Gratia.ipa
           if-no-files-found: error
           retention-days: 30
+
+  publish:
+    name: Publish latest release and BariStore source
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    concurrency:
+      group: gratia-publish-latest
+      cancel-in-progress: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download built IPA artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rm -rf dist-artifact
+          mkdir -p dist-artifact
+          gh run download "$GITHUB_RUN_ID" \
+            --repo "$GITHUB_REPOSITORY" \
+            --name "Gratia-unsigned-ipa" \
+            --dir dist-artifact
+          ls -lh dist-artifact
+
+      - name: Generate apps.json and update latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: latest
+          KEEP: "3"
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          ipas=(dist-artifact/*.ipa)
+          if [[ "${#ipas[@]}" -ne 1 ]]; then
+            echo "Expected exactly 1 .ipa in dist-artifact, found ${#ipas[@]}" >&2
+            exit 1
+          fi
+          ipa="${ipas[0]}"
+          commit_msg="$(git log -1 --pretty=%B)"
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+
+          release_exists=false
+          existing_args=()
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            release_exists=true
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fxq "apps.json"; then
+              gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "apps.json" --output existing-apps.json --clobber
+              existing_args=(--existing existing-apps.json)
+            fi
+          fi
+
+          python3 scripts/generate_source.py \
+            --repo "$GITHUB_REPOSITORY" \
+            --tag "$TAG" \
+            --ipa "$ipa" \
+            "${existing_args[@]}" \
+            --output apps.json \
+            --asset-path-out asset-path.txt \
+            --sha256-file-out SHA256.txt \
+            --keep-assets-out keep-assets.txt \
+            --should-upload-out should-upload.txt \
+            --source-links-out source-links.md \
+            --run-number "$GITHUB_RUN_NUMBER" \
+            --sha "$GITHUB_SHA" \
+            --commit-message="$commit_msg" \
+            --run-url "$run_url" \
+            --keep "$KEEP"
+
+          if [[ "$(cat should-upload.txt)" != "true" ]]; then
+            echo "Build #${GITHUB_RUN_NUMBER} is older than the ${KEEP} published builds; skipping release update."
+            exit 0
+          fi
+
+          asset_path="$(cat asset-path.txt)"
+          ipa_name="$(basename "$asset_path")"
+          latest_asset="$(head -n 1 keep-assets.txt)"
+          {
+            echo "Rolling unsigned builds of Gratia from \`main\`, published only after **Run unit tests** and **Build unsigned Gratia.ipa** pass."
+            echo ""
+            echo "Add this source URL in BariStore (also works with AltStore, SideStore, and LiveContainer):"
+            echo "\`https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/apps.json\`"
+            echo ""
+            echo "Direct asset URL:"
+            echo "\`https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/apps.json\`"
+            echo ""
+            echo "Latest build: \`${latest_asset}\`"
+            echo ""
+            echo "## Corresponding source"
+            echo ""
+            cat source-links.md
+          } > release-notes.txt
+
+          if [[ "$release_exists" == "false" ]]; then
+            gh release create "$TAG" "$asset_path" SHA256.txt apps.json \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --latest \
+              --title "Gratia Latest" \
+              --notes-file release-notes.txt
+          else
+            # Upload the IPA before apps.json so clients never see a dangling downloadURL.
+            gh release upload "$TAG" "$asset_path" --repo "$GITHUB_REPOSITORY" --clobber
+            if [[ "$latest_asset" == "$ipa_name" ]]; then
+              gh release upload "$TAG" SHA256.txt --repo "$GITHUB_REPOSITORY" --clobber
+            fi
+            gh release upload "$TAG" apps.json --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "Gratia Latest" --notes-file release-notes.txt --latest
+
+            if [[ -s keep-assets.txt ]]; then
+              gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' > release-assets.txt
+              while IFS= read -r asset; do
+                if [[ "$asset" == *.ipa ]] && ! grep -Fxq -- "$asset" keep-assets.txt; then
+                  gh release delete-asset "$TAG" "$asset" --repo "$GITHUB_REPOSITORY" --yes
+                  echo "Pruned old asset: $asset"
+                fi
+              done < release-assets.txt
+            fi
+          fi

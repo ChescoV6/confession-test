@@ -2,7 +2,7 @@
 
 A native, always-dark Catholic confession guide for iPhone, written in Swift 6 and SwiftUI with Apple's Liquid Glass APIs. It walks through **Home → Examination of Conscience → Last Confession → Confession Guide** and keeps everything you select or type in memory only.
 
-No Mac is required. GitHub Actions generates the Xcode project with XcodeGen, builds an unsigned `Gratia.ipa`, verifies it, and uploads it as a workflow artifact.
+No Mac is required. GitHub Actions generates the Xcode project with XcodeGen, runs the unit tests, builds and verifies an unsigned `Gratia.ipa`, publishes it to the rolling latest release with a BariStore/AltStore source feed, and uploads it as a workflow artifact.
 
 ---
 
@@ -200,11 +200,23 @@ If you cannot see **Developer Mode**, keep the phone connected, run the Sideload
 3. Prints `xcodebuild -version` and the installed SDKs.
 4. Installs Python 3.13 and Pillow 13.0.0, then runs `scripts/generate_icon.py`.
 5. Downloads XcodeGen 2.49.1, verifies its SHA-256 checksum, installs it under `$RUNNER_TEMP`, and runs `xcodegen generate --spec project.yml`.
-6. Runs a Release build for `generic/platform=iOS` with `CODE_SIGNING_ALLOWED=NO`, `CODE_SIGNING_REQUIRED=NO`, `CODE_SIGN_IDENTITY=""`, all output in `build/DerivedData`, with the full log written to `build/xcodebuild.log`.
-7. On failure: prints the `error:` / `fatal error:` / `BUILD FAILED` lines in a log group and uploads `Gratia-build-log`.
-8. Copies `Gratia.app` into `build/Payload/` and zips it as `build/Gratia.ipa`.
-9. Verifies the archive contains `Payload/Gratia.app/Gratia`, `Payload/Gratia.app/Assets.car`, and `Payload/Gratia.app/Info.plist`, and checks the bundle ID (`io.github.ChescoV6.confession-test`) and version (`1.0`) in the built `Info.plist`.
-10. Uploads the verified file as the artifact **Gratia-unsigned-ipa**.
+6. Runs the `GratiaTests` unit tests on the first available iPhone simulator with `xcodebuild test`.
+7. Runs a Release build for `generic/platform=iOS` with `CODE_SIGNING_ALLOWED=NO`, `CODE_SIGNING_REQUIRED=NO`, `CODE_SIGN_IDENTITY=""`, all output in `build/DerivedData`, with the full log written to `build/xcodebuild.log`. The build number is the workflow run number (`GITHUB_RUN_NUMBER`).
+8. On failure: prints the `error:` / `fatal error:` / `BUILD FAILED` / test lines in a log group and uploads the build and test logs to `Gratia-build-log`.
+9. Copies `Gratia.app` into `build/Payload/` and zips it as `build/Gratia.ipa`.
+10. Verifies the archive contains `Payload/Gratia.app/Gratia`, `Payload/Gratia.app/Assets.car`, and `Payload/Gratia.app/Info.plist`, and checks the bundle ID (`io.github.ChescoV6.Gratia`), version (`1.0`), and build number in the built `Info.plist`.
+11. Uploads the verified file as the artifact **Gratia-unsigned-ipa**.
+12. On a successful build from `main`, the `publish` job downloads the IPA, renames it to `Gratia-<version>-<build>-unsigned.ipa`, generates `SHA256.txt` and the AltStore/BariStore source file `apps.json` with the latest three builds, and creates or updates the rolling **`latest`** GitHub release (marked as Latest) with those assets.
+
+### BariStore / AltStore source
+
+After the first successful `main` build (or manual workflow run on `main`), add this URL as a source in BariStore (also works with AltStore, SideStore, and LiveContainer):
+
+```text
+https://github.com/ChescoV6/confession-test/releases/latest/download/apps.json
+```
+
+The same file is available at the fixed release-asset URL `https://github.com/ChescoV6/confession-test/releases/download/latest/apps.json`. The release page is https://github.com/ChescoV6/confession-test/releases/latest.
 
 Actions are pinned to full commit SHAs for the versions current at the time of writing:
 
@@ -324,7 +336,7 @@ Status bar and navigation bars are dark: `UIUserInterfaceStyle` is `Dark`, `.pre
 
 ## Technical reference
 
-- **Bundle ID:** `io.github.ChescoV6.confession-test`
+- **Bundle ID:** `io.github.ChescoV6.Gratia`
 - **Display name:** `Gratia`
 - **Version:** `1.0` (build `1`)
 - **Deployment target:** iOS 26.0 (iPhone only, portrait only)
