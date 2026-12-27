@@ -1,7 +1,7 @@
 name: Gratia
 options:
   minimumXcodeGenVersion: "2.49.1"
-  bundleIdPrefix: com.gratia
+  bundleIdPrefix: io.github.ChescoV6
   deploymentTarget:
     iOS: "26.0"
   createIntermediateGroups: true
@@ -44,7 +44,7 @@ targets:
           - Info.plist
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.gratia.confession
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.ChescoV6.confession-test
         PRODUCT_NAME: Gratia
         INFOPLIST_FILE: Gratia/Resources/Info.plist
         SWIFT_VERSION: "6.0"
@@ -63,7 +63,7 @@ targets:
       - target: Gratia
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.gratia.confession.tests
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.ChescoV6.confession-test.tests
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: "6.0"
         SWIFT_STRICT_CONCURRENCY: complete

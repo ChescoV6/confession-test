@@ -203,7 +203,7 @@ If you cannot see **Developer Mode**, keep the phone connected, run the Sideload
 6. Runs a Release build for `generic/platform=iOS` with `CODE_SIGNING_ALLOWED=NO`, `CODE_SIGNING_REQUIRED=NO`, `CODE_SIGN_IDENTITY=""`, all output in `build/DerivedData`, with the full log written to `build/xcodebuild.log`.
 7. On failure: prints the `error:` / `fatal error:` / `BUILD FAILED` lines in a log group and uploads `Gratia-build-log`.
 8. Copies `Gratia.app` into `build/Payload/` and zips it as `build/Gratia.ipa`.
-9. Verifies the archive contains `Payload/Gratia.app/Gratia`, `Payload/Gratia.app/Assets.car`, and `Payload/Gratia.app/Info.plist`, and checks the bundle ID (`com.gratia.confession`) and version (`1.0`) in the built `Info.plist`.
+9. Verifies the archive contains `Payload/Gratia.app/Gratia`, `Payload/Gratia.app/Assets.car`, and `Payload/Gratia.app/Info.plist`, and checks the bundle ID (`io.github.ChescoV6.confession-test`) and version (`1.0`) in the built `Info.plist`.
 10. Uploads the verified file as the artifact **Gratia-unsigned-ipa**.
 
 Actions are pinned to full commit SHAs for the versions current at the time of writing:
@@ -324,7 +324,7 @@ Status bar and navigation bars are dark: `UIUserInterfaceStyle` is `Dark`, `.pre
 
 ## Technical reference
 
-- **Bundle ID:** `com.gratia.confession`
+- **Bundle ID:** `io.github.ChescoV6.confession-test`
 - **Display name:** `Gratia`
 - **Version:** `1.0` (build `1`)
 - **Deployment target:** iOS 26.0 (iPhone only, portrait only)

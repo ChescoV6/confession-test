@@ -1,0 +1,27 @@
+# macOS
+.DS_Store
+
+# Xcode and build output
+build/
+DerivedData/
+Gratia.xcodeproj/
+xcuserdata/
+*.xcuserstate
+*.xcresult
+*.ipa
+*.dSYM.zip
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Local handoff artifacts
+GRATIA-UPDATED-FILES.md
+Gratia-repository.zip
+Gratia-repository/
