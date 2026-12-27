@@ -5,7 +5,6 @@ struct SimpleModeFlowView: View {
     @Bindable var settings: GratiaSettings
     @FocusState private var noteFocused: Bool
     @State private var isShowingPenancePrayers = false
-    @State private var isShowingFinishConfirmation = false
     @ScaledMetric(relativeTo: .title3) private var simpleRubricBaseSize: CGFloat = 20
     @ScaledMetric(relativeTo: .title2) private var simpleSpokenBaseSize: CGFloat = 27
 
@@ -55,15 +54,6 @@ struct SimpleModeFlowView: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
                 .presentationBackground(GratiaTheme.background)
-        }
-        .alert("Finish and erase everything?", isPresented: $isShowingFinishConfirmation) {
-            Button("Cancel", role: .cancel) {}
-            Button("Finish", role: .destructive) {
-                noteFocused = false
-                session.finish()
-            }
-        } message: {
-            Text("This erases your selections, typed text, and time since your last confession.")
         }
         .sensoryFeedback(.selection, trigger: session.simpleSelectedSins) { _, _ in
             settings.hapticsEnabled
@@ -607,7 +597,8 @@ struct SimpleModeFlowView: View {
 
     private func simpleGuidePrimary() {
         if currentSimpleStep == .afterConfession {
-            isShowingFinishConfirmation = true
+            noteFocused = false
+            session.finishSimpleMode()
         } else {
             session.simpleGuideStepIndex = clampedSimpleGuideIndex + 1
         }

@@ -33,7 +33,7 @@ struct GratiaRootView: View {
     var body: some View {
         ZStack {
             Group {
-                if settings.simpleModeEnabled {
+                if settings.simpleModeEnabled && !session.isSimpleModeFinished {
                     SimpleModeFlowView(session: session, settings: settings)
                 } else {
                     standardNavigation
@@ -70,6 +70,7 @@ struct GratiaRootView: View {
         }
         .onChange(of: settings.simpleModeEnabled) { _, enabled in
             if enabled {
+                session.isSimpleModeFinished = false
                 session.path.removeAll()
                 session.resetSimpleFlow()
                 if startupState != .finished {

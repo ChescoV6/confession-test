@@ -28,6 +28,7 @@ final class ConfessionSession {
     var simpleSomethingElse: String = ""
     var simpleLastConfession: SimpleLastConfession?
     var simpleGuideStepIndex: Int = 0
+    var isSimpleModeFinished = false
 
     var trimmedSomethingElse: String {
         somethingElse.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -124,6 +125,11 @@ final class ConfessionSession {
 
     func finish() {
         resetAll()
+    }
+
+    func finishSimpleMode() {
+        resetAll()
+        isSimpleModeFinished = true
     }
 
     func resetSimpleFlow() {

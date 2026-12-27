@@ -7,7 +7,6 @@ struct ConfessionGuideView: View {
     @ScaledMetric(relativeTo: .title2) private var spokenBaseSize: CGFloat = 23
     @ScaledMetric(relativeTo: .body) private var instructionBaseSize: CGFloat = 16
     @State private var isShowingPenancePrayers = false
-    @State private var isShowingFinishConfirmation = false
 
     private var steps: [GuideStep] {
         GuideStep.allCases
@@ -60,14 +59,6 @@ struct ConfessionGuideView: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
                 .presentationBackground(GratiaTheme.background)
-        }
-        .alert("Finish and erase everything?", isPresented: $isShowingFinishConfirmation) {
-            Button("Cancel", role: .cancel) {}
-            Button("Finish", role: .destructive) {
-                finishGuide()
-            }
-        } message: {
-            Text("This erases your selections, typed text, and time since your last confession.")
         }
     }
 
@@ -409,7 +400,7 @@ struct ConfessionGuideView: View {
             .accessibilityHint(Text("Go to the next step"))
         } else {
             Button {
-                isShowingFinishConfirmation = true
+                finishGuide()
             } label: {
                 Text("Finish")
                     .font(.headline)
@@ -420,7 +411,7 @@ struct ConfessionGuideView: View {
             .tint(GratiaTheme.accentDeep)
             .controlSize(.large)
             .buttonBorderShape(.capsule)
-            .accessibilityHint(Text("Asks before erasing your selections and returning home"))
+            .accessibilityHint(Text("Erases your selections and returns to the home screen"))
         }
     }
 
@@ -448,7 +439,7 @@ struct ConfessionGuideView: View {
 
     private var finishButton: some View {
         Button {
-            isShowingFinishConfirmation = true
+            finishGuide()
         } label: {
             Text("Finish")
                 .font(.headline)
@@ -460,7 +451,7 @@ struct ConfessionGuideView: View {
         .tint(GratiaTheme.accentDeep)
         .controlSize(.large)
         .buttonBorderShape(.capsule)
-        .accessibilityHint(Text("Asks before erasing your selections and returning home"))
+        .accessibilityHint(Text("Erases your selections and returns to the home screen"))
     }
 
     private func finishGuide() {

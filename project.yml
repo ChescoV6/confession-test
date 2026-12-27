@@ -37,6 +37,8 @@ targets:
       - path: Gratia/Models
       - path: Gratia/Theme
       - path: Gratia/Views
+      - path: Gratia/Shaders
+        buildPhase: sources
       - path: Gratia/Resources
         excludes:
           - Info.plist
