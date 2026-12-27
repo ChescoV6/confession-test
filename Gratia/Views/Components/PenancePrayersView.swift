@@ -15,7 +15,7 @@ struct PenancePrayersView: View {
             GratiaBackground()
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 16) {
                     HStack(alignment: .top, spacing: 12) {
                         BilingualHeadingView(
                             title: GuideHeadings.penancePrayers,
@@ -29,15 +29,12 @@ struct PenancePrayersView: View {
                         LatinToggleButton(settings: settings)
                     }
 
-                    GratiaOrnament()
-                        .frame(maxWidth: .infinity)
-
                     prayerCard(title: GuideHeadings.ourFather, text: Prayers.ourFather)
                     prayerCard(title: GuideHeadings.hailMary, text: Prayers.hailMary)
                     prayerCard(title: GuideHeadings.gloryBe, text: Prayers.gloryBe)
                 }
                 .padding(.horizontal, 18)
-                .padding(.top, 24)
+                .padding(.top, 16)
                 .padding(.bottom, 22)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

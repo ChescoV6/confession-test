@@ -22,7 +22,6 @@ final class ConfessionSession {
 
     var prayerChoice: PrayerOption = .actOfContrition
     var guideStepIndex: Int = 0
-    var isShowingHowItWorks = false
 
     var simpleStage: SimpleStage = .sins
     var simpleSelectedSins: Set<SimpleSin> = []
@@ -144,7 +143,6 @@ final class ConfessionSession {
         lastConfessionUnit = .weeks
         prayerChoice = .actOfContrition
         guideStepIndex = 0
-        isShowingHowItWorks = false
         resetSimpleFlow()
     }
 }

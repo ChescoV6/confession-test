@@ -12,25 +12,6 @@ enum GratiaTheme {
     static let rubric = Color(hex: 0xE0836F)
 }
 
-struct GratiaOrnament: View {
-    var body: some View {
-        HStack(spacing: 10) {
-            Rectangle()
-                .fill(GratiaTheme.accent.opacity(0.35))
-                .frame(width: 42, height: 1)
-
-            Text("†")
-                .font(.system(.title3, design: .serif))
-                .foregroundStyle(GratiaTheme.accent)
-
-            Rectangle()
-                .fill(GratiaTheme.accent.opacity(0.35))
-                .frame(width: 42, height: 1)
-        }
-        .accessibilityHidden(true)
-    }
-}
-
 extension Color {
     init(hex: UInt32, opacity: Double = 1) {
         let red = Double((hex >> 16) & 0xFF) / 255

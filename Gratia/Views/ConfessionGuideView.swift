@@ -61,15 +61,11 @@ struct ConfessionGuideView: View {
                 .presentationDragIndicator(.visible)
                 .presentationBackground(GratiaTheme.background)
         }
-        .confirmationDialog(
-            "Finish and erase everything?",
-            isPresented: $isShowingFinishConfirmation,
-            titleVisibility: .visible
-        ) {
+        .alert("Finish and erase everything?", isPresented: $isShowingFinishConfirmation) {
+            Button("Cancel", role: .cancel) {}
             Button("Finish", role: .destructive) {
                 finishGuide()
             }
-            Button("Cancel", role: .cancel) {}
         } message: {
             Text("This erases your selections, typed text, and time since your last confession.")
         }
@@ -128,7 +124,7 @@ struct ConfessionGuideView: View {
     }
 
     private func guideHeader(showsIntro: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 12) {
                 BilingualHeadingView(
                     title: GuideHeadings.guide,
@@ -141,8 +137,6 @@ struct ConfessionGuideView: View {
 
                 LatinToggleButton(settings: settings)
             }
-
-            GratiaOrnament()
 
             if showsIntro {
                 RubricText(
@@ -228,12 +222,6 @@ struct ConfessionGuideView: View {
                     text: "Optional. The priest may read a short passage from Scripture.",
                     size: instructionSize
                 )
-            }
-
-        case .confiteor:
-            GuideCard(step: step.number, title: step.title, showLatin: settings.showLatin) {
-                RubricText(text: "As a preparation, say the Confiteor:", size: instructionSize)
-                PrayerBlock(text: Prayers.confiteor, showLatin: settings.showLatin, spokenSize: spokenSize)
             }
 
         case .confession:

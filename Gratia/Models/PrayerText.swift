@@ -36,11 +36,6 @@ enum Prayers {
         english: "Glory be to the Father, and to the Son, and to the Holy Ghost. As it was in the beginning, is now, and ever shall be, world without end. Amen."
     )
 
-    static let confiteor = PrayerText(
-        latin: "Confiteor Deo omnipotenti, beatae Mariae semper Virgini, beato Michaeli Archangelo, beato Ioanni Baptistae, sanctis Apostolis Petro et Paulo, omnibus Sanctis, et tibi, pater: quia peccavi nimis cogitatione, verbo et opere: mea culpa, mea culpa, mea maxima culpa. Ideo precor beatam Mariam semper Virginem, beatum Michaelem Archangelum, beatum Ioannem Baptistam, sanctos Apostolos Petrum et Paulum, omnes Sanctos, et te, pater, orare pro me ad Dominum Deum nostrum. Amen.",
-        english: "I confess to Almighty God, to blessed Mary ever Virgin, to blessed Michael the Archangel, to blessed John the Baptist, to the holy Apostles Peter and Paul, to all the Saints, and to you, Father, that I have sinned exceedingly in thought, word and deed: through my fault, through my fault, through my most grievous fault. Therefore I beseech blessed Mary ever Virgin, blessed Michael the Archangel, blessed John the Baptist, the holy Apostles Peter and Paul, all the Saints, and you, Father, to pray to the Lord our God for me. Amen."
-    )
-
     static let actOfContrition = PrayerText(
         latin: "Deus meus, ex toto corde paenitet me omnium meorum peccatorum, eaque detestor, quia peccando, non solum poenas a te iuste statutas promeritus sum, sed praesertim quia offendi te, summum bonum, ac dignum qui super omnia diligaris. Ideo firmiter propono, adiuvante gratia tua, de cetero me non peccaturum peccandique occasiones proximas fugiturum. Amen.",
         english: "O my God, I am heartily sorry for having offended Thee, and I detest all my sins, because I dread the loss of heaven and the pains of hell; but most of all because they offend Thee, my God, Who art all good and deserving of all my love. I firmly resolve, with the help of Thy grace, to confess my sins, to do penance, and to amend my life. Amen."
@@ -60,7 +55,6 @@ enum Prayers {
 enum GuideStep: Int, CaseIterable, Identifiable, Hashable, Sendable {
     case signOfTheCross
     case scriptureReading
-    case confiteor
     case confession
     case penance
     case actOfContrition
@@ -76,8 +70,6 @@ enum GuideStep: Int, CaseIterable, Identifiable, Hashable, Sendable {
             return BilingualSectionTitle(english: "Sign of the Cross", latin: "Signum Crucis")
         case .scriptureReading:
             return BilingualSectionTitle(english: "Scripture reading", latin: "Lectio Scripturae")
-        case .confiteor:
-            return BilingualSectionTitle(english: "Confiteor", latin: "Confiteor")
         case .confession:
             return BilingualSectionTitle(english: "Confession", latin: "Confessio")
         case .penance:

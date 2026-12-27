@@ -6,7 +6,6 @@ struct SettingsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .title2) private var previewSpokenBaseSize: CGFloat = 23
     @ScaledMetric(relativeTo: .body) private var previewInstructionBaseSize: CGFloat = 16
-    @State private var isShowingHowItWorks = false
     @State private var isShowingResetConfirmation = false
     @State private var isShowingReminderDenied = false
 
@@ -40,14 +39,6 @@ struct SettingsView: View {
             .scrollEdgeEffectStyle(.soft, for: .bottom)
         }
         .gratiaScreenChrome()
-        .sheet(isPresented: $isShowingHowItWorks) {
-            HowConfessionWorksView()
-                .environment(settings)
-                .preferredColorScheme(.dark)
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-                .presentationBackground(GratiaTheme.background)
-        }
         .confirmationDialog(
             "Reset all settings?",
             isPresented: $isShowingResetConfirmation,
@@ -59,7 +50,7 @@ struct SettingsView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This restores the default text size, prayer, Latin, guide style, haptics, screen wake, startup animation, simple mode, reminder and auto-erase timing. It does not clear anything you have entered in this session.")
+            Text("This restores the default text size, prayer, Latin, guide style, haptics, screen wake, startup animation, launch question, simple mode, reminder and auto-erase timing. It does not clear anything you have entered in this session.")
         }
         .alert("Notifications are not allowed", isPresented: $isShowingReminderDenied) {
             Button("OK", role: .cancel) {}
@@ -207,6 +198,8 @@ struct SettingsView: View {
             SettingsDivider()
             SettingsToggleRow(title: "Startup animation", isOn: $settings.startupAnimationEnabled)
             SettingsDivider()
+            SettingsToggleRow(title: "Show confession question on launch", isOn: $settings.showLaunchQuestion)
+            SettingsDivider()
             SettingsToggleRow(title: "Simple Mode", isOn: $settings.simpleModeEnabled)
         }
     }
@@ -252,10 +245,6 @@ struct SettingsView: View {
     private var moreCard: some View {
         SettingsCard(title: "More") {
             SettingsNavigationRow(title: "New or been a while?", destination: .help)
-            SettingsDivider()
-            SettingsActionRow(title: "How confession works") {
-                isShowingHowItWorks = true
-            }
             SettingsDivider()
             SettingsActionRow(title: "Reset settings", systemImage: "arrow.counterclockwise") {
                 isShowingResetConfirmation = true

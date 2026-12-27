@@ -113,6 +113,7 @@ final class GratiaSettings {
         static let guideMode = "gratia.settings.guideMode"
         static let reminderFrequency = "gratia.settings.reminderFrequency"
         static let simpleModeEnabled = "gratia.settings.simpleModeEnabled"
+        static let showLaunchQuestion = "gratia.settings.showLaunchQuestion"
     }
 
     private let defaults: UserDefaults
@@ -127,6 +128,8 @@ final class GratiaSettings {
     private var guideModeValue: GuideDisplayMode
     private var reminderFrequencyValue: ReminderFrequency
     private var simpleModeEnabledValue: Bool
+    private var showLaunchQuestionValue: Bool
+    private var launchQuestionIsFirstRunDefault: Bool
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -153,6 +156,14 @@ final class GratiaSettings {
         self.reminderFrequencyValue = ReminderFrequency(rawValue: storedReminder) ?? .off
 
         self.simpleModeEnabledValue = defaults.object(forKey: Key.simpleModeEnabled) as? Bool ?? false
+
+        if let storedShowLaunchQuestion = defaults.object(forKey: Key.showLaunchQuestion) as? Bool {
+            self.showLaunchQuestionValue = storedShowLaunchQuestion
+            self.launchQuestionIsFirstRunDefault = false
+        } else {
+            self.showLaunchQuestionValue = true
+            self.launchQuestionIsFirstRunDefault = true
+        }
     }
 
     var textScaleStep: Int {
@@ -266,6 +277,28 @@ final class GratiaSettings {
         }
     }
 
+    var showLaunchQuestion: Bool {
+        get { showLaunchQuestionValue }
+        set {
+            launchQuestionIsFirstRunDefault = false
+            showLaunchQuestionValue = newValue
+            defaults.set(newValue, forKey: Key.showLaunchQuestion)
+        }
+    }
+
+    func launchQuestionShouldShowAndConsumeFirstRun() -> Bool {
+        guard showLaunchQuestionValue else {
+            launchQuestionIsFirstRunDefault = false
+            return false
+        }
+        if launchQuestionIsFirstRunDefault {
+            launchQuestionIsFirstRunDefault = false
+            showLaunchQuestionValue = false
+            defaults.set(false, forKey: Key.showLaunchQuestion)
+        }
+        return true
+    }
+
     var currentTextScale: CGFloat {
         GuideTextSizing.scales[textScaleStepValue]
     }
@@ -297,6 +330,7 @@ final class GratiaSettings {
         defaults.removeObject(forKey: Key.guideMode)
         defaults.removeObject(forKey: Key.reminderFrequency)
         defaults.removeObject(forKey: Key.simpleModeEnabled)
+        defaults.removeObject(forKey: Key.showLaunchQuestion)
 
         textScaleStepValue = GuideTextSizing.defaultStep
         defaultPrayerValue = .actOfContrition
@@ -308,5 +342,7 @@ final class GratiaSettings {
         guideModeValue = .fullPage
         reminderFrequencyValue = .off
         simpleModeEnabledValue = false
+        showLaunchQuestionValue = true
+        launchQuestionIsFirstRunDefault = true
     }
 }

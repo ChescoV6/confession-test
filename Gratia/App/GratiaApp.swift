@@ -27,6 +27,8 @@ struct GratiaRootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var backgroundedAt: Date?
     @State private var startupState: StartupState = .pending
+    @State private var isShowingLaunchQuestion = false
+    @State private var launchQuestionDecisionMade = false
 
     var body: some View {
         ZStack {
@@ -38,13 +40,19 @@ struct GratiaRootView: View {
                 }
             }
             .tint(GratiaTheme.accent)
-            .allowsHitTesting(!isPrivacyShieldVisible && !showsStartup)
-            .accessibilityHidden(isPrivacyShieldVisible || showsStartup)
+            .allowsHitTesting(!isPrivacyShieldVisible && !showsStartup && !isShowingLaunchQuestion)
+            .accessibilityHidden(isPrivacyShieldVisible || showsStartup || isShowingLaunchQuestion)
 
             if showsStartup {
                 StartupAnimationView(onFinished: finishStartup, onSkip: skipStartup)
                     .transition(.opacity)
                     .zIndex(5)
+            }
+
+            if isShowingLaunchQuestion {
+                LaunchQuestionView(onFinished: finishLaunchQuestion)
+                    .transition(.opacity)
+                    .zIndex(6)
             }
 
             if isPrivacyShieldVisible && !showsStartup {
@@ -120,7 +128,11 @@ struct GratiaRootView: View {
         guard startupState == .pending else {
             return
         }
-        startupState = (settings.startupAnimationEnabled && !settings.simpleModeEnabled) ? .showing : .finished
+        let shouldShowStartup = settings.startupAnimationEnabled && !settings.simpleModeEnabled
+        startupState = shouldShowStartup ? .showing : .finished
+        if !shouldShowStartup {
+            beginLaunchQuestionIfNeeded()
+        }
     }
 
     private func finishStartup() {
@@ -130,6 +142,7 @@ struct GratiaRootView: View {
         withAnimation(.easeInOut(duration: 0.4)) {
             startupState = .finished
         }
+        beginLaunchQuestionIfNeeded()
     }
 
     private func skipStartup() {
@@ -138,6 +151,23 @@ struct GratiaRootView: View {
         }
         withAnimation(.easeOut(duration: 0.2)) {
             startupState = .finished
+        }
+        beginLaunchQuestionIfNeeded()
+    }
+
+    private func beginLaunchQuestionIfNeeded() {
+        guard !launchQuestionDecisionMade, startupState == .finished else {
+            return
+        }
+        launchQuestionDecisionMade = true
+        if settings.launchQuestionShouldShowAndConsumeFirstRun() {
+            isShowingLaunchQuestion = true
+        }
+    }
+
+    private func finishLaunchQuestion() {
+        withAnimation(.easeInOut(duration: 0.55)) {
+            isShowingLaunchQuestion = false
         }
     }
 
@@ -172,6 +202,7 @@ struct GratiaRootView: View {
                 session.resetAll()
             }
             backgroundedAt = nil
+            beginLaunchQuestionIfNeeded()
         case .inactive:
             break
         @unknown default:

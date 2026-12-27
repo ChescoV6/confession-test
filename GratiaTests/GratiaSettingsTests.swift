@@ -24,6 +24,7 @@ final class GratiaSettingsTests: XCTestCase {
             XCTAssertEqual(settings.guideMode, .fullPage)
             XCTAssertEqual(settings.reminderFrequency, .off)
             XCTAssertFalse(settings.simpleModeEnabled)
+            XCTAssertTrue(settings.showLaunchQuestion)
         }
     }
 
@@ -48,6 +49,7 @@ final class GratiaSettingsTests: XCTestCase {
             settings.guideMode = .stepByStep
             settings.reminderFrequency = .monthly
             settings.simpleModeEnabled = true
+            settings.showLaunchQuestion = false
 
             let reloaded = GratiaSettings(defaults: defaults)
 
@@ -61,6 +63,11 @@ final class GratiaSettingsTests: XCTestCase {
             XCTAssertEqual(reloaded.guideMode, .stepByStep)
             XCTAssertEqual(reloaded.reminderFrequency, .monthly)
             XCTAssertTrue(reloaded.simpleModeEnabled)
+            XCTAssertFalse(reloaded.showLaunchQuestion)
+
+            reloaded.showLaunchQuestion = true
+            let reloadedAgain = GratiaSettings(defaults: defaults)
+            XCTAssertTrue(reloadedAgain.showLaunchQuestion)
         }
     }
 
@@ -92,12 +99,14 @@ final class GratiaSettingsTests: XCTestCase {
             defaults.set("prayerOfSorrow", forKey: "gratia.settings.defaultPrayer")
             defaults.set("notAMode", forKey: "gratia.settings.guideMode")
             defaults.set("notAFrequency", forKey: "gratia.settings.reminderFrequency")
+            defaults.set("notABool", forKey: "gratia.settings.showLaunchQuestion")
 
             let reloaded = GratiaSettings(defaults: defaults)
             XCTAssertEqual(reloaded.textScaleStep, 0)
             XCTAssertEqual(reloaded.defaultPrayer, .actOfContrition)
             XCTAssertEqual(reloaded.guideMode, .fullPage)
             XCTAssertEqual(reloaded.reminderFrequency, .off)
+            XCTAssertTrue(reloaded.showLaunchQuestion)
         }
     }
 
@@ -122,6 +131,7 @@ final class GratiaSettingsTests: XCTestCase {
             settings.guideMode = .stepByStep
             settings.reminderFrequency = .everyThreeMonths
             settings.simpleModeEnabled = true
+            settings.showLaunchQuestion = false
 
             settings.resetToDefaults()
 
@@ -135,6 +145,7 @@ final class GratiaSettingsTests: XCTestCase {
             XCTAssertEqual(settings.guideMode, .fullPage)
             XCTAssertEqual(settings.reminderFrequency, .off)
             XCTAssertFalse(settings.simpleModeEnabled)
+            XCTAssertTrue(settings.showLaunchQuestion)
 
             let reloaded = GratiaSettings(defaults: defaults)
             XCTAssertEqual(reloaded.textScaleStep, GuideTextSizing.defaultStep)
@@ -147,6 +158,45 @@ final class GratiaSettingsTests: XCTestCase {
             XCTAssertEqual(reloaded.guideMode, .fullPage)
             XCTAssertEqual(reloaded.reminderFrequency, .off)
             XCTAssertFalse(reloaded.simpleModeEnabled)
+            XCTAssertTrue(reloaded.showLaunchQuestion)
+            XCTAssertTrue(reloaded.launchQuestionShouldShowAndConsumeFirstRun())
+            XCTAssertFalse(reloaded.showLaunchQuestion)
+        }
+    }
+
+    func testLaunchQuestionFirstRunOnlyAndToggle() async {
+        await MainActor.run {
+            let suiteName = "GratiaTests.\(UUID().uuidString)"
+            guard let defaults = UserDefaults(suiteName: suiteName) else {
+                XCTFail("Could not create test defaults")
+                return
+            }
+            defaults.removePersistentDomain(forName: suiteName)
+            defer { defaults.removePersistentDomain(forName: suiteName) }
+
+            let firstLaunch = GratiaSettings(defaults: defaults)
+            XCTAssertTrue(firstLaunch.showLaunchQuestion)
+            XCTAssertTrue(firstLaunch.launchQuestionShouldShowAndConsumeFirstRun())
+            XCTAssertFalse(firstLaunch.showLaunchQuestion)
+
+            let secondLaunch = GratiaSettings(defaults: defaults)
+            XCTAssertFalse(secondLaunch.launchQuestionShouldShowAndConsumeFirstRun())
+            XCTAssertFalse(secondLaunch.showLaunchQuestion)
+
+            secondLaunch.showLaunchQuestion = true
+            let thirdLaunch = GratiaSettings(defaults: defaults)
+            XCTAssertTrue(thirdLaunch.showLaunchQuestion)
+            XCTAssertTrue(thirdLaunch.launchQuestionShouldShowAndConsumeFirstRun())
+            XCTAssertTrue(thirdLaunch.showLaunchQuestion)
+
+            let fourthLaunch = GratiaSettings(defaults: defaults)
+            XCTAssertTrue(fourthLaunch.launchQuestionShouldShowAndConsumeFirstRun())
+            XCTAssertTrue(fourthLaunch.showLaunchQuestion)
+
+            fourthLaunch.showLaunchQuestion = false
+            let fifthLaunch = GratiaSettings(defaults: defaults)
+            XCTAssertFalse(fifthLaunch.launchQuestionShouldShowAndConsumeFirstRun())
+            XCTAssertFalse(fifthLaunch.showLaunchQuestion)
         }
     }
 }

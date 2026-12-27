@@ -3,7 +3,6 @@ import SwiftUI
 struct HomeView: View {
     @Bindable var session: ConfessionSession
     @Environment(GratiaSettings.self) private var settings
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .headline) private var settingsButtonSide: CGFloat = 44
 
     var body: some View {
@@ -18,70 +17,24 @@ struct HomeView: View {
                             settingsButton
                         }
 
-                        Spacer(minLength: 12)
-
-                        GratiaLogoView(maxWidth: 360)
+                        GratiaLogoView(maxWidth: 340)
                             .padding(.horizontal, 4)
-                            .padding(.bottom, 26)
+                            .padding(.top, 2)
+                            .padding(.bottom, 14)
 
                         Text("A guide for your confession")
                             .font(.system(.title2, design: .serif, weight: .medium))
                             .foregroundStyle(GratiaTheme.ivory)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
-                            .padding(.bottom, 12)
+                            .padding(.horizontal, 4)
+                            .padding(.bottom, 22)
 
-                        GratiaOrnament()
-                            .padding(.bottom, 24)
+                        beginButton
+                            .padding(.bottom, 16)
 
-                        Button {
-                            session.path.append(.examination)
-                        } label: {
-                            Text("Begin")
-                                .font(.headline)
-                                .lineLimit(nil)
-                                .padding(.horizontal, 28)
-                                .padding(.vertical, 4)
-                                .frame(minWidth: 160)
-                        }
-                        .buttonStyle(.glassProminent)
-                        .tint(GratiaTheme.accentDeep)
-                        .controlSize(.large)
-                        .buttonBorderShape(.capsule)
-                        .padding(.bottom, 14)
-
-                        VStack(spacing: 10) {
-                            Button {
-                                session.path.append(.help)
-                            } label: {
-                                homeSecondaryLabel("New or been a while?")
-                            }
-                            .buttonStyle(.glass)
-                            .tint(GratiaTheme.ivory)
-                            .buttonBorderShape(.capsule)
-
-                            Button {
-                                session.path.removeAll()
-                                session.resetSimpleFlow()
-                                settings.simpleModeEnabled = true
-                            } label: {
-                                homeSecondaryLabel("Simple Mode")
-                            }
-                            .buttonStyle(.glass)
-                            .tint(GratiaTheme.ivory)
-                            .buttonBorderShape(.capsule)
-
-                            Button {
-                                withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) {
-                                    session.isShowingHowItWorks = true
-                                }
-                            } label: {
-                                homeSecondaryLabel("How confession works")
-                            }
-                            .buttonStyle(.glass)
-                            .tint(GratiaTheme.ivory)
-                            .buttonBorderShape(.capsule)
-                        }
+                        optionsCard
+                            .padding(.bottom, 4)
 
                         Spacer(minLength: 28)
 
@@ -93,7 +46,7 @@ struct HomeView: View {
                     }
                     .padding(.horizontal, 24)
                     .padding(.vertical, 8)
-                    .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                    .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .top)
                 }
                 .scrollBounceBehavior(.basedOnSize)
             }
@@ -102,22 +55,79 @@ struct HomeView: View {
         .navigationTitle("Home")
         .scrollEdgeEffectStyle(.soft, for: .top)
         .scrollEdgeEffectStyle(.soft, for: .bottom)
-        .sheet(isPresented: $session.isShowingHowItWorks) {
-            HowConfessionWorksView()
-                .environment(settings)
-                .preferredColorScheme(.dark)
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-                .presentationBackground(GratiaTheme.background)
-        }
     }
 
-    private func homeSecondaryLabel(_ title: String) -> some View {
-        Text(title)
-            .font(.subheadline.weight(.semibold))
-            .lineLimit(nil)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
+    private var beginButton: some View {
+        Button {
+            session.path.append(.examination)
+        } label: {
+            Text("Begin")
+                .font(.system(.title3, design: .serif, weight: .semibold))
+                .lineLimit(nil)
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.glassProminent)
+        .tint(GratiaTheme.accentDeep)
+        .controlSize(.large)
+        .buttonBorderShape(.capsule)
+        .frame(maxWidth: 320)
+    }
+
+    private var optionsCard: some View {
+        VStack(spacing: 0) {
+            optionRow(title: "New or been a while?", systemImage: "questionmark.circle.fill") {
+                session.path.append(.help)
+            }
+
+            Rectangle()
+                .fill(GratiaTheme.ivory.opacity(0.10))
+                .frame(height: 1)
+                .padding(.horizontal, 16)
+                .accessibilityHidden(true)
+
+            optionRow(title: "Simple Mode", systemImage: "sparkles") {
+                session.path.removeAll()
+                session.resetSimpleFlow()
+                settings.simpleModeEnabled = true
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+
+    private func optionRow(
+        title: String,
+        systemImage: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: systemImage)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(GratiaTheme.accent)
+                    .frame(width: 26)
+                    .accessibilityHidden(true)
+
+                Text(title)
+                    .font(.system(.body, design: .serif, weight: .semibold))
+                    .foregroundStyle(GratiaTheme.ivory)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(GratiaTheme.secondaryText)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 15)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(title))
     }
 
     private var settingsButton: some View {

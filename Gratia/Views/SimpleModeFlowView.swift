@@ -56,16 +56,12 @@ struct SimpleModeFlowView: View {
                 .presentationDragIndicator(.visible)
                 .presentationBackground(GratiaTheme.background)
         }
-        .confirmationDialog(
-            "Finish and erase everything?",
-            isPresented: $isShowingFinishConfirmation,
-            titleVisibility: .visible
-        ) {
+        .alert("Finish and erase everything?", isPresented: $isShowingFinishConfirmation) {
+            Button("Cancel", role: .cancel) {}
             Button("Finish", role: .destructive) {
                 noteFocused = false
                 session.finish()
             }
-            Button("Cancel", role: .cancel) {}
         } message: {
             Text("This erases your selections, typed text, and time since your last confession.")
         }

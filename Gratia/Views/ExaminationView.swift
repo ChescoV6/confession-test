@@ -67,7 +67,7 @@ struct ExaminationView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             BilingualHeadingView(
                 title: GuideHeadings.examination,
                 showLatin: settings.showLatin,
@@ -77,8 +77,6 @@ struct ExaminationView: View {
             )
             .accessibilityAddTraits(.isHeader)
 
-            GratiaOrnament()
-
             RubricText(
                 text: "Select each sin you have committed since your last confession.",
                 size: instructionSize
@@ -86,7 +84,7 @@ struct ExaminationView: View {
         }
         .padding(.horizontal, 20)
         .padding(.top, 8)
-        .padding(.bottom, 16)
+        .padding(.bottom, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 

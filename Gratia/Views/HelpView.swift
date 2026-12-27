@@ -1,20 +1,20 @@
 import SwiftUI
 
 struct HelpView: View {
+    @Environment(GratiaSettings.self) private var settings
+
     var body: some View {
         ZStack {
             GratiaBackground()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 10) {
                         Text("New or been a while?")
                             .font(.system(.largeTitle, design: .serif, weight: .bold))
                             .foregroundStyle(GratiaTheme.ivory)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)
-
-                        GratiaOrnament()
 
                         RubricText(
                             text: "A plain guide to confession, for anyone who feels unsure.",
@@ -34,13 +34,13 @@ struct HelpView: View {
                     }
 
                     HelpCard(title: "What happens") {
-                        HelpNumberedLine(number: 1, text: "The priest welcomes you. You may begin with the Sign of the Cross.")
-                        HelpNumberedLine(number: 2, text: "He may read a short passage of Scripture.")
-                        HelpNumberedLine(number: 3, text: "You tell him your sins. He may ask a question or offer advice.")
-                        HelpNumberedLine(number: 4, text: "He gives you a penance.")
-                        HelpNumberedLine(number: 5, text: "You pray an Act of Contrition, or pray in your own words.")
-                        HelpNumberedLine(number: 6, text: "He gives you absolution.")
-                        HelpNumberedLine(number: 7, text: "You thank God, return to the pew, and do your penance.")
+                        HelpParagraph(text: "A simple overview of the steps you will walk through.")
+
+                        VStack(alignment: .leading, spacing: 16) {
+                            ForEach(Self.steps) { step in
+                                HelpStepRow(step: step, showLatin: settings.showLatin)
+                            }
+                        }
                     }
 
                     HelpCard(title: "If you are nervous or stuck") {
@@ -94,6 +94,52 @@ struct HelpView: View {
     }
 }
 
+private extension HelpView {
+    static let steps: [HelpStep] = [
+        HelpStep(
+            id: 1,
+            title: BilingualSectionTitle(english: "Sign of the Cross", latin: "Signum Crucis"),
+            detail: "The priest welcomes you. Begin together with the Sign of the Cross."
+        ),
+        HelpStep(
+            id: 2,
+            title: BilingualSectionTitle(english: "Scripture reading", latin: "Lectio Scripturae"),
+            detail: "Optional. The priest may read a short passage from Scripture."
+        ),
+        HelpStep(
+            id: 3,
+            title: BilingualSectionTitle(english: "Confession", latin: "Confessio"),
+            detail: "Tell the priest your sins. Gratia puts the words together from the sins you selected."
+        ),
+        HelpStep(
+            id: 4,
+            title: BilingualSectionTitle(english: "Penance", latin: "Paenitentia"),
+            detail: "Listen to the penance the priest gives you to do after confession."
+        ),
+        HelpStep(
+            id: 5,
+            title: BilingualSectionTitle(english: "Act of Contrition", latin: "Actus Contritionis"),
+            detail: "Say an Act of Contrition aloud, or pray in your own words."
+        ),
+        HelpStep(
+            id: 6,
+            title: BilingualSectionTitle(english: "Absolution and final blessing", latin: "Absolutio et Benedictio Finalis"),
+            detail: "The priest gives you absolution and blesses you. Answer: “Amen.”"
+        ),
+        HelpStep(
+            id: 7,
+            title: BilingualSectionTitle(english: "After confession", latin: "Post Confessionem"),
+            detail: "Return to the pew to do your penance and offer a final prayer."
+        )
+    ]
+}
+
+private struct HelpStep: Identifiable {
+    let id: Int
+    let title: BilingualSectionTitle
+    let detail: String
+}
+
 private struct HelpCard<Content: View>: View {
     let title: String
     private let content: Content
@@ -139,26 +185,38 @@ private struct HelpParagraph: View {
     }
 }
 
-private struct HelpNumberedLine: View {
-    let number: Int
-    let text: String
+private struct HelpStepRow: View {
+    let step: HelpStep
+    let showLatin: Bool
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text("\(number)")
+        HStack(alignment: .top, spacing: 12) {
+            Text("\(step.id)")
                 .font(.system(.subheadline, design: .serif, weight: .bold))
                 .foregroundStyle(GratiaTheme.background)
                 .frame(width: 24, height: 24)
                 .background(Circle().fill(GratiaTheme.accent))
                 .accessibilityHidden(true)
 
-            Text(text)
-                .font(.body)
-                .foregroundStyle(GratiaTheme.ivory.opacity(0.92))
-                .lineSpacing(2)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 4) {
+                BilingualHeadingView(
+                    title: step.title,
+                    showLatin: showLatin,
+                    primaryFont: .system(.body, design: .serif, weight: .semibold),
+                    secondaryFont: .system(.footnote, design: .serif),
+                    color: GratiaTheme.accent
+                )
+                .accessibilityAddTraits(.isHeader)
+
+                Text(step.detail)
+                    .font(.system(.subheadline, design: .serif))
+                    .foregroundStyle(GratiaTheme.ivory.opacity(0.9))
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
