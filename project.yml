@@ -24,6 +24,9 @@ settings:
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: ""
     GENERATE_INFOPLIST_FILE: NO
+  configs:
+    Debug:
+      ENABLE_TESTABILITY: YES
 targets:
   Gratia:
     type: application
@@ -48,12 +51,35 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+  GratiaTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: GratiaTests
+    dependencies:
+      - target: Gratia
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gratia.confession.tests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "6.0"
+        SWIFT_STRICT_CONCURRENCY: complete
+        IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Gratia.app/Gratia"
+        BUNDLE_LOADER: "$(TEST_HOST)"
 schemes:
   Gratia:
     build:
       targets:
         Gratia: all
+        GratiaTests: [test]
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - GratiaTests
     archive:
       config: Release

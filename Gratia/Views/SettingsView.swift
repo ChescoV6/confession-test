@@ -8,6 +8,7 @@ struct SettingsView: View {
     @ScaledMetric(relativeTo: .body) private var previewInstructionBaseSize: CGFloat = 16
     @State private var isShowingHowItWorks = false
     @State private var isShowingResetConfirmation = false
+    @State private var isShowingReminderDenied = false
 
     var body: some View {
         ZStack {
@@ -23,7 +24,9 @@ struct SettingsView: View {
 
                     readingCard
                     prayerCard
+                    guideCard
                     experienceCard
+                    reminderCard
                     privacyCard
                     moreCard
                     aboutCard
@@ -39,6 +42,7 @@ struct SettingsView: View {
         .gratiaScreenChrome()
         .sheet(isPresented: $isShowingHowItWorks) {
             HowConfessionWorksView()
+                .environment(settings)
                 .preferredColorScheme(.dark)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
@@ -50,11 +54,17 @@ struct SettingsView: View {
             titleVisibility: .visible
         ) {
             Button("Reset settings", role: .destructive) {
+                ReminderManager.cancel()
                 settings.resetToDefaults()
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This restores the default text size, prayer, haptics, screen wake, startup animation and auto-erase timing. It does not clear anything you have entered in this session.")
+            Text("This restores the default text size, prayer, Latin, guide style, haptics, screen wake, startup animation, simple mode, reminder and auto-erase timing. It does not clear anything you have entered in this session.")
+        }
+        .alert("Notifications are not allowed", isPresented: $isShowingReminderDenied) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("To turn on reminders, open the Settings app, tap Notifications, find Gratia, and allow notifications. Then return to Gratia and choose a reminder again.")
         }
         .sensoryFeedback(.selection, trigger: settings.textScaleStep) { _, _ in
             settings.hapticsEnabled
@@ -63,6 +73,15 @@ struct SettingsView: View {
             settings.hapticsEnabled
         }
         .sensoryFeedback(.selection, trigger: settings.autoEraseDelay) { _, _ in
+            settings.hapticsEnabled
+        }
+        .sensoryFeedback(.selection, trigger: settings.showLatin) { _, _ in
+            settings.hapticsEnabled
+        }
+        .sensoryFeedback(.selection, trigger: settings.guideMode) { _, _ in
+            settings.hapticsEnabled
+        }
+        .sensoryFeedback(.selection, trigger: settings.reminderFrequency) { _, _ in
             settings.hapticsEnabled
         }
     }
@@ -123,17 +142,16 @@ struct SettingsView: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(GratiaTheme.secondaryText)
 
-            Text("O my God, I am heartily sorry for having offended You.")
+            Text("O my God, I am heartily sorry for having offended Thee.")
                 .font(.system(size: previewSpokenBaseSize * settings.currentTextScale, weight: .regular, design: .serif))
                 .foregroundStyle(GratiaTheme.ivory)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-            Text("Say it aloud.")
-                .font(.system(size: previewInstructionBaseSize * settings.currentTextScale, weight: .regular, design: .default))
-                .foregroundStyle(GratiaTheme.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            RubricText(
+                text: "Say it aloud.",
+                size: previewInstructionBaseSize * settings.currentTextScale
+            )
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -158,6 +176,26 @@ struct SettingsView: View {
                     settings.defaultPrayer = option
                 }
             )
+            SettingsDivider()
+            SettingsToggleRow(title: "Show Latin", isOn: $settings.showLatin)
+            Text("When on, prayers, responses and titles appear in Latin first, with English beneath.")
+                .font(.footnote)
+                .foregroundStyle(GratiaTheme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var guideCard: some View {
+        SettingsCard(title: "Guide") {
+            SettingsMenuRow(
+                title: "Guide style",
+                options: GuideDisplayMode.allCases,
+                selection: settings.guideMode,
+                optionTitle: { $0.title },
+                onSelect: { option in
+                    settings.guideMode = option
+                }
+            )
         }
     }
 
@@ -168,6 +206,27 @@ struct SettingsView: View {
             SettingsToggleRow(title: "Keep screen awake during the guide", isOn: $settings.keepScreenAwake)
             SettingsDivider()
             SettingsToggleRow(title: "Startup animation", isOn: $settings.startupAnimationEnabled)
+            SettingsDivider()
+            SettingsToggleRow(title: "Simple Mode", isOn: $settings.simpleModeEnabled)
+        }
+    }
+
+    private var reminderCard: some View {
+        SettingsCard(title: "Reminder") {
+            SettingsMenuRow(
+                title: "Confession reminder",
+                options: ReminderFrequency.allCases,
+                selection: settings.reminderFrequency,
+                optionTitle: { $0.title },
+                onSelect: { option in
+                    handleReminderSelection(option)
+                }
+            )
+            SettingsDivider()
+            Text("A private local notification on this iPhone: “Gratia: a gentle reminder.” No server is used, and your sins, notes or last-confession time are never placed in a notification.")
+                .font(.footnote)
+                .foregroundStyle(GratiaTheme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -192,6 +251,8 @@ struct SettingsView: View {
 
     private var moreCard: some View {
         SettingsCard(title: "More") {
+            SettingsNavigationRow(title: "New or been a while?", destination: .help)
+            SettingsDivider()
             SettingsActionRow(title: "How confession works") {
                 isShowingHowItWorks = true
             }
@@ -218,6 +279,26 @@ struct SettingsView: View {
 
     private var appVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+    }
+
+    private func handleReminderSelection(_ option: ReminderFrequency) {
+        if option == .off {
+            ReminderManager.cancel()
+            settings.reminderFrequency = .off
+            return
+        }
+
+        Task { @MainActor in
+            let granted = await ReminderManager.requestAuthorization()
+            guard granted else {
+                ReminderManager.cancel()
+                settings.reminderFrequency = .off
+                isShowingReminderDenied = true
+                return
+            }
+            settings.reminderFrequency = option
+            ReminderManager.schedule(option)
+        }
     }
 }
 
@@ -286,25 +367,47 @@ private struct SettingsActionRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 12) {
-                Text(title)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(GratiaTheme.ivory)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Spacer(minLength: 8)
-
-                Image(systemName: systemImage)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(GratiaTheme.secondaryText)
-                    .accessibilityHidden(true)
-            }
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .contentShape(Rectangle())
+            SettingsRowLabel(title: title, systemImage: systemImage)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(title))
+    }
+}
+
+private struct SettingsNavigationRow: View {
+    let title: String
+    let destination: AppRoute
+
+    var body: some View {
+        NavigationLink(value: destination) {
+            SettingsRowLabel(title: title, systemImage: "chevron.right")
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(title))
+    }
+}
+
+private struct SettingsRowLabel: View {
+    let title: String
+    let systemImage: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(title)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(GratiaTheme.ivory)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 8)
+
+            Image(systemName: systemImage)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(GratiaTheme.secondaryText)
+                .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
     }
 }
 

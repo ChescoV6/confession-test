@@ -2,13 +2,20 @@ import SwiftUI
 
 struct GuideCard<Content: View>: View {
     let step: Int
-    let title: String
+    let title: BilingualSectionTitle
+    let showLatin: Bool
     private let content: Content
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    init(step: Int, title: String, @ViewBuilder content: () -> Content) {
+    init(
+        step: Int,
+        title: BilingualSectionTitle,
+        showLatin: Bool,
+        @ViewBuilder content: () -> Content
+    ) {
         self.step = step
         self.title = title
+        self.showLatin = showLatin
         self.content = content()
     }
 
@@ -51,12 +58,14 @@ struct GuideCard<Content: View>: View {
     }
 
     private var titleText: some View {
-        Text(title)
-            .font(.system(.title3, design: .serif, weight: .semibold))
-            .foregroundStyle(GratiaTheme.accent)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityAddTraits(.isHeader)
+        BilingualHeadingView(
+            title: title,
+            showLatin: showLatin,
+            primaryFont: .system(.title3, design: .serif, weight: .semibold),
+            secondaryFont: .system(.subheadline, design: .serif),
+            color: GratiaTheme.accent
+        )
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -80,12 +89,6 @@ struct GuideInstructionText: View {
     let size: CGFloat
 
     var body: some View {
-        Text(text)
-            .font(.system(size: size, weight: .regular, design: .default))
-            .foregroundStyle(GratiaTheme.secondaryText)
-            .lineSpacing(size * 0.2)
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        RubricText(text: text, size: size)
     }
 }

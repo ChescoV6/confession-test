@@ -6,6 +6,7 @@ struct ExaminationView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var somethingElseFocused: Bool
     @State private var isShowingClearConfirmation = false
+    @ScaledMetric(relativeTo: .body) private var instructionSize: CGFloat = 16
 
     var body: some View {
         ZStack {
@@ -15,12 +16,12 @@ struct ExaminationView: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     header
 
-                    ForEach(ExaminationItem.Section.allCases) { section in
+                    ForEach(ExaminationGroup.all) { group in
                         VStack(alignment: .leading, spacing: 0) {
-                            ExaminationSectionHeader(title: section.title)
+                            ExaminationSectionHeader(title: group.title, showLatin: settings.showLatin)
 
                             VStack(spacing: 10) {
-                                ForEach(ExaminationItem.items(in: section)) { item in
+                                ForEach(group.items) { item in
                                     SinRow(
                                         item: item,
                                         isSelected: session.selectedIDs.contains(item.id)
@@ -67,20 +68,25 @@ struct ExaminationView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Examination of Conscience")
-                .font(.system(.largeTitle, design: .serif, weight: .bold))
-                .foregroundStyle(GratiaTheme.ivory)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
+            BilingualHeadingView(
+                title: GuideHeadings.examination,
+                showLatin: settings.showLatin,
+                primaryFont: .system(.largeTitle, design: .serif, weight: .bold),
+                secondaryFont: .system(.title3, design: .serif),
+                color: GratiaTheme.ivory
+            )
+            .accessibilityAddTraits(.isHeader)
 
-            Text("Select each sin you have committed since your last confession.")
-                .font(.body)
-                .foregroundStyle(GratiaTheme.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
+            GratiaOrnament()
+
+            RubricText(
+                text: "Select each sin you have committed since your last confession.",
+                size: instructionSize
+            )
         }
         .padding(.horizontal, 20)
         .padding(.top, 8)
-        .padding(.bottom, 20)
+        .padding(.bottom, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -232,18 +238,21 @@ struct ExaminationView: View {
 }
 
 private struct ExaminationSectionHeader: View {
-    let title: String
+    let title: BilingualSectionTitle
+    let showLatin: Bool
 
     var body: some View {
-        Text(title)
-            .font(.system(.title3, design: .serif, weight: .semibold))
-            .foregroundStyle(GratiaTheme.accent)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 20)
-            .padding(.top, 4)
-            .padding(.bottom, 10)
-            .accessibilityAddTraits(.isHeader)
+        BilingualHeadingView(
+            title: title,
+            showLatin: showLatin,
+            primaryFont: .system(.title3, design: .serif, weight: .semibold),
+            secondaryFont: .system(.subheadline, design: .serif),
+            color: GratiaTheme.accent
+        )
+        .padding(.horizontal, 20)
+        .padding(.top, 4)
+        .padding(.bottom, 10)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 

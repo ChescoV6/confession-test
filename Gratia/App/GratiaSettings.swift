@@ -48,6 +48,57 @@ enum AutoEraseDelay: String, CaseIterable, Identifiable, Hashable, Sendable {
     }
 }
 
+enum GuideDisplayMode: String, CaseIterable, Identifiable, Hashable, Sendable {
+    case fullPage
+    case stepByStep
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .fullPage:
+            return "Full page"
+        case .stepByStep:
+            return "Step by step"
+        }
+    }
+}
+
+enum ReminderFrequency: String, CaseIterable, Identifiable, Hashable, Sendable {
+    case off
+    case everyTwoWeeks
+    case monthly
+    case everyThreeMonths
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .off:
+            return "Off"
+        case .everyTwoWeeks:
+            return "Every 2 weeks"
+        case .monthly:
+            return "Monthly"
+        case .everyThreeMonths:
+            return "Every 3 months"
+        }
+    }
+
+    var interval: TimeInterval? {
+        switch self {
+        case .off:
+            return nil
+        case .everyTwoWeeks:
+            return 1_209_600
+        case .monthly:
+            return 2_592_000
+        case .everyThreeMonths:
+            return 7_776_000
+        }
+    }
+}
+
 @MainActor
 @Observable
 final class GratiaSettings {
@@ -58,6 +109,10 @@ final class GratiaSettings {
         static let keepScreenAwake = "gratia.settings.keepScreenAwake"
         static let startupAnimationEnabled = "gratia.settings.startupAnimationEnabled"
         static let autoEraseDelay = "gratia.settings.autoEraseDelay"
+        static let showLatin = "gratia.settings.showLatin"
+        static let guideMode = "gratia.settings.guideMode"
+        static let reminderFrequency = "gratia.settings.reminderFrequency"
+        static let simpleModeEnabled = "gratia.settings.simpleModeEnabled"
     }
 
     private let defaults: UserDefaults
@@ -68,6 +123,10 @@ final class GratiaSettings {
     private var keepScreenAwakeValue: Bool
     private var startupAnimationEnabledValue: Bool
     private var autoEraseDelayValue: AutoEraseDelay
+    private var showLatinValue: Bool
+    private var guideModeValue: GuideDisplayMode
+    private var reminderFrequencyValue: ReminderFrequency
+    private var simpleModeEnabledValue: Bool
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -84,6 +143,16 @@ final class GratiaSettings {
 
         let storedDelay = defaults.string(forKey: Key.autoEraseDelay) ?? AutoEraseDelay.fiveMinutes.rawValue
         self.autoEraseDelayValue = AutoEraseDelay(rawValue: storedDelay) ?? .fiveMinutes
+
+        self.showLatinValue = defaults.object(forKey: Key.showLatin) as? Bool ?? false
+
+        let storedMode = defaults.string(forKey: Key.guideMode) ?? GuideDisplayMode.fullPage.rawValue
+        self.guideModeValue = GuideDisplayMode(rawValue: storedMode) ?? .fullPage
+
+        let storedReminder = defaults.string(forKey: Key.reminderFrequency) ?? ReminderFrequency.off.rawValue
+        self.reminderFrequencyValue = ReminderFrequency(rawValue: storedReminder) ?? .off
+
+        self.simpleModeEnabledValue = defaults.object(forKey: Key.simpleModeEnabled) as? Bool ?? false
     }
 
     var textScaleStep: Int {
@@ -153,6 +222,50 @@ final class GratiaSettings {
         }
     }
 
+    var showLatin: Bool {
+        get { showLatinValue }
+        set {
+            guard newValue != showLatinValue else {
+                return
+            }
+            showLatinValue = newValue
+            defaults.set(newValue, forKey: Key.showLatin)
+        }
+    }
+
+    var guideMode: GuideDisplayMode {
+        get { guideModeValue }
+        set {
+            guard newValue != guideModeValue else {
+                return
+            }
+            guideModeValue = newValue
+            defaults.set(newValue.rawValue, forKey: Key.guideMode)
+        }
+    }
+
+    var reminderFrequency: ReminderFrequency {
+        get { reminderFrequencyValue }
+        set {
+            guard newValue != reminderFrequencyValue else {
+                return
+            }
+            reminderFrequencyValue = newValue
+            defaults.set(newValue.rawValue, forKey: Key.reminderFrequency)
+        }
+    }
+
+    var simpleModeEnabled: Bool {
+        get { simpleModeEnabledValue }
+        set {
+            guard newValue != simpleModeEnabledValue else {
+                return
+            }
+            simpleModeEnabledValue = newValue
+            defaults.set(newValue, forKey: Key.simpleModeEnabled)
+        }
+    }
+
     var currentTextScale: CGFloat {
         GuideTextSizing.scales[textScaleStepValue]
     }
@@ -180,6 +293,10 @@ final class GratiaSettings {
         defaults.removeObject(forKey: Key.keepScreenAwake)
         defaults.removeObject(forKey: Key.startupAnimationEnabled)
         defaults.removeObject(forKey: Key.autoEraseDelay)
+        defaults.removeObject(forKey: Key.showLatin)
+        defaults.removeObject(forKey: Key.guideMode)
+        defaults.removeObject(forKey: Key.reminderFrequency)
+        defaults.removeObject(forKey: Key.simpleModeEnabled)
 
         textScaleStepValue = GuideTextSizing.defaultStep
         defaultPrayerValue = .actOfContrition
@@ -187,5 +304,9 @@ final class GratiaSettings {
         keepScreenAwakeValue = true
         startupAnimationEnabledValue = true
         autoEraseDelayValue = .fiveMinutes
+        showLatinValue = false
+        guideModeValue = .fullPage
+        reminderFrequencyValue = .off
+        simpleModeEnabledValue = false
     }
 }

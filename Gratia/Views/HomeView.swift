@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HomeView: View {
     @Bindable var session: ConfessionSession
+    @Environment(GratiaSettings.self) private var settings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .headline) private var settingsButtonSide: CGFloat = 44
 
@@ -28,7 +29,10 @@ struct HomeView: View {
                             .foregroundStyle(GratiaTheme.ivory)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
-                            .padding(.bottom, 34)
+                            .padding(.bottom, 12)
+
+                        GratiaOrnament()
+                            .padding(.bottom, 24)
 
                         Button {
                             session.path.append(.examination)
@@ -44,24 +48,42 @@ struct HomeView: View {
                         .tint(GratiaTheme.accentDeep)
                         .controlSize(.large)
                         .buttonBorderShape(.capsule)
-                        .padding(.bottom, 18)
+                        .padding(.bottom, 14)
 
-                        Button {
-                            withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) {
-                                session.isShowingHowItWorks = true
+                        VStack(spacing: 10) {
+                            Button {
+                                session.path.append(.help)
+                            } label: {
+                                homeSecondaryLabel("New or been a while?")
                             }
-                        } label: {
-                            Text("How confession works")
-                                .font(.subheadline.weight(.semibold))
-                                .lineLimit(nil)
-                                .multilineTextAlignment(.center)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .buttonStyle(.glass)
-                        .tint(GratiaTheme.ivory)
-                        .buttonBorderShape(.capsule)
+                            .buttonStyle(.glass)
+                            .tint(GratiaTheme.ivory)
+                            .buttonBorderShape(.capsule)
 
-                        Spacer(minLength: 36)
+                            Button {
+                                session.path.removeAll()
+                                session.resetSimpleFlow()
+                                settings.simpleModeEnabled = true
+                            } label: {
+                                homeSecondaryLabel("Simple Mode")
+                            }
+                            .buttonStyle(.glass)
+                            .tint(GratiaTheme.ivory)
+                            .buttonBorderShape(.capsule)
+
+                            Button {
+                                withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) {
+                                    session.isShowingHowItWorks = true
+                                }
+                            } label: {
+                                homeSecondaryLabel("How confession works")
+                            }
+                            .buttonStyle(.glass)
+                            .tint(GratiaTheme.ivory)
+                            .buttonBorderShape(.capsule)
+                        }
+
+                        Spacer(minLength: 28)
 
                         Text("Gratia helps you prepare. It does not replace the sacrament or a priest.")
                             .font(.footnote)
@@ -82,11 +104,20 @@ struct HomeView: View {
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .sheet(isPresented: $session.isShowingHowItWorks) {
             HowConfessionWorksView()
+                .environment(settings)
                 .preferredColorScheme(.dark)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
                 .presentationBackground(GratiaTheme.background)
         }
+    }
+
+    private func homeSecondaryLabel(_ title: String) -> some View {
+        Text(title)
+            .font(.subheadline.weight(.semibold))
+            .lineLimit(nil)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var settingsButton: some View {

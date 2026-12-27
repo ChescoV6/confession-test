@@ -30,20 +30,12 @@ struct GratiaRootView: View {
 
     var body: some View {
         ZStack {
-            NavigationStack(path: $session.path) {
-                HomeView(session: session)
-                    .navigationDestination(for: AppRoute.self) { route in
-                        switch route {
-                        case .examination:
-                            ExaminationView(session: session)
-                        case .lastConfession:
-                            LastConfessionView(session: session)
-                        case .guide:
-                            ConfessionGuideView(session: session)
-                        case .settings:
-                            SettingsView(settings: settings)
-                        }
-                    }
+            Group {
+                if settings.simpleModeEnabled {
+                    SimpleModeFlowView(session: session, settings: settings)
+                } else {
+                    standardNavigation
+                }
             }
             .tint(GratiaTheme.accent)
             .allowsHitTesting(!isPrivacyShieldVisible && !showsStartup)
@@ -63,19 +55,49 @@ struct GratiaRootView: View {
         }
         .background(GratiaTheme.background.ignoresSafeArea())
         .preferredColorScheme(.dark)
+        .fontDesign(.serif)
         .environment(settings)
         .onAppear {
             beginStartupIfNeeded()
+        }
+        .onChange(of: settings.simpleModeEnabled) { _, enabled in
+            if enabled {
+                session.path.removeAll()
+                session.resetSimpleFlow()
+                if startupState != .finished {
+                    startupState = .finished
+                }
+            }
         }
         .task(id: scenePhase) {
             await handleScenePhase(scenePhase)
         }
     }
 
+    private var standardNavigation: some View {
+        NavigationStack(path: $session.path) {
+            HomeView(session: session)
+                .navigationDestination(for: AppRoute.self) { route in
+                    switch route {
+                    case .examination:
+                        ExaminationView(session: session)
+                    case .lastConfession:
+                        LastConfessionView(session: session)
+                    case .guide:
+                        ConfessionGuideView(session: session)
+                    case .settings:
+                        SettingsView(settings: settings)
+                    case .help:
+                        HelpView()
+                    }
+                }
+        }
+    }
+
     private var showsStartup: Bool {
         switch startupState {
         case .pending:
-            return settings.startupAnimationEnabled
+            return settings.startupAnimationEnabled && !settings.simpleModeEnabled
         case .showing:
             return true
         case .finished:
@@ -98,7 +120,7 @@ struct GratiaRootView: View {
         guard startupState == .pending else {
             return
         }
-        startupState = settings.startupAnimationEnabled ? .showing : .finished
+        startupState = (settings.startupAnimationEnabled && !settings.simpleModeEnabled) ? .showing : .finished
     }
 
     private func finishStartup() {

@@ -62,21 +62,24 @@ struct LastConfessionView: View {
 
     private var heading: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Last Confession")
-                .font(.system(.largeTitle, design: .serif, weight: .bold))
-                .foregroundStyle(GratiaTheme.ivory)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
+            BilingualHeadingView(
+                title: GuideHeadings.lastConfession,
+                showLatin: settings.showLatin,
+                primaryFont: .system(.largeTitle, design: .serif, weight: .bold),
+                secondaryFont: .system(.title3, design: .serif),
+                color: GratiaTheme.ivory
+            )
+            .accessibilityAddTraits(.isHeader)
 
             Text("How long has it been since your last confession?")
                 .font(.system(.title2, design: .serif, weight: .semibold))
                 .foregroundStyle(GratiaTheme.ivory)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text("Enter a number and choose days, weeks, months or years, or choose one of the options below.")
-                .font(.subheadline)
-                .foregroundStyle(GratiaTheme.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
+            RubricText(
+                text: "Enter a number and choose days, weeks, months or years, or choose one of the options below.",
+                size: 15
+            )
         }
     }
 

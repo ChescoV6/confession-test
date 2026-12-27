@@ -240,3 +240,65 @@ extension ExaminationItem {
         all.filter { $0.section == section }
     }
 }
+
+struct ExaminationGroup: Identifiable, Hashable, Sendable {
+    let id: Int
+    let title: BilingualSectionTitle
+    let itemIDs: [Int]
+
+    var items: [ExaminationItem] {
+        itemIDs.compactMap { id in
+            ExaminationItem.all.first { $0.id == id }
+        }
+    }
+}
+
+extension ExaminationGroup {
+    static let all: [ExaminationGroup] = [
+        ExaminationGroup(
+            id: 1,
+            title: BilingualSectionTitle(english: "The First Commandment", latin: "Primum Mandatum"),
+            itemIDs: [3, 4, 5, 7, 8, 9, 34]
+        ),
+        ExaminationGroup(
+            id: 2,
+            title: BilingualSectionTitle(english: "The Second Commandment", latin: "Secundum Mandatum"),
+            itemIDs: [6]
+        ),
+        ExaminationGroup(
+            id: 3,
+            title: BilingualSectionTitle(english: "The Third Commandment", latin: "Tertium Mandatum"),
+            itemIDs: [1, 2]
+        ),
+        ExaminationGroup(
+            id: 4,
+            title: BilingualSectionTitle(english: "The Fourth Commandment", latin: "Quartum Mandatum"),
+            itemIDs: [10, 13]
+        ),
+        ExaminationGroup(
+            id: 5,
+            title: BilingualSectionTitle(english: "The Fifth Commandment", latin: "Quintum Mandatum"),
+            itemIDs: [14, 15, 16, 23, 33]
+        ),
+        ExaminationGroup(
+            id: 6,
+            title: BilingualSectionTitle(english: "The Sixth and Ninth Commandments", latin: "Sextum et Nonum Mandatum"),
+            itemIDs: [17, 18, 19, 20, 21, 22]
+        ),
+        ExaminationGroup(
+            id: 7,
+            title: BilingualSectionTitle(english: "The Seventh and Tenth Commandments", latin: "Septimum et Decimum Mandatum"),
+            itemIDs: [29, 30, 32]
+        ),
+        ExaminationGroup(
+            id: 8,
+            title: BilingualSectionTitle(english: "The Eighth Commandment", latin: "Octavum Mandatum"),
+            itemIDs: [11, 24, 25, 26, 27, 28]
+        ),
+        ExaminationGroup(
+            id: 9,
+            title: BilingualSectionTitle(english: "Virtues and omissions", latin: "Virtutes et Omissiones"),
+            itemIDs: [12, 31, 35, 36]
+        )
+    ]
+}

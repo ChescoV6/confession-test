@@ -6,6 +6,12 @@ struct ConfessionGuideView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .title2) private var spokenBaseSize: CGFloat = 23
     @ScaledMetric(relativeTo: .body) private var instructionBaseSize: CGFloat = 16
+    @State private var isShowingPenancePrayers = false
+    @State private var isShowingFinishConfirmation = false
+
+    private var steps: [GuideStep] {
+        GuideStep.allCases
+    }
 
     private var spokenSize: CGFloat {
         spokenBaseSize * settings.currentTextScale
@@ -19,31 +25,26 @@ struct ConfessionGuideView: View {
         max(8, spokenSize * 0.32)
     }
 
+    private var isStepByStep: Bool {
+        settings.guideMode == .stepByStep
+    }
+
+    private var clampedStepIndex: Int {
+        min(max(session.guideStepIndex, 0), steps.count - 1)
+    }
+
+    private var currentStep: GuideStep {
+        GuideStep(rawValue: clampedStepIndex) ?? .signOfTheCross
+    }
+
     var body: some View {
         ZStack {
             GratiaBackground()
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    intro
-                    signOfTheCrossCard
-                    scriptureCard
-                    confessionCard
-                    penanceCard
-                    prayerCard
-                    absolutionCard
-                    afterConfessionCard
-                    closingLogo
-                }
-                .padding(.horizontal, 18)
-                .padding(.top, 8)
-                .padding(.bottom, 20)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .scrollEdgeEffectStyle(.soft, for: .top)
-            .scrollEdgeEffectStyle(.soft, for: .bottom)
-            .safeAreaBar(edge: .bottom, spacing: 0) {
-                bottomBar
+            if isStepByStep {
+                stepByStepLayout
+            } else {
+                fullPageLayout
             }
         }
         .gratiaScreenChrome()
@@ -54,133 +55,272 @@ struct ConfessionGuideView: View {
         .sensoryFeedback(.selection, trigger: settings.textScaleStep) { _, _ in
             settings.hapticsEnabled
         }
-    }
-
-    private var intro: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Confession Guide")
-                .font(.system(.largeTitle, design: .serif, weight: .bold))
-                .foregroundStyle(GratiaTheme.ivory)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-
-            Text("Say the large serif words aloud. Smaller text is guidance for you.")
-                .font(.subheadline)
-                .foregroundStyle(GratiaTheme.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
+        .sheet(isPresented: $isShowingPenancePrayers) {
+            PenancePrayersView(settings: settings)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .presentationBackground(GratiaTheme.background)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var signOfTheCrossCard: some View {
-        GuideCard(step: 1, title: "Sign of the Cross") {
-            GuideInstructionText(
-                text: "The priest welcomes you. Make the Sign of the Cross together and say:",
-                size: instructionSize
-            )
-            GuideSpokenText(
-                text: "In the name of the Father, and of the Son, and of the Holy Spirit. Amen.",
-                size: spokenSize
-            )
+        .confirmationDialog(
+            "Finish and erase everything?",
+            isPresented: $isShowingFinishConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Finish", role: .destructive) {
+                finishGuide()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This erases your selections, typed text, and time since your last confession.")
         }
     }
 
-    private var scriptureCard: some View {
-        GuideCard(step: 2, title: "Scripture reading") {
-            GuideInstructionText(
-                text: "Optional. The priest may read a short passage from Scripture. Listen quietly.",
-                size: instructionSize
-            )
-        }
-    }
-
-    private var confessionCard: some View {
-        GuideCard(step: 3, title: "Confession") {
-            GuideInstructionText(text: "Say:", size: instructionSize)
-
-            GuideSpokenText(
-                text: "Bless me, Father, for I have sinned.",
-                size: spokenSize
-            )
-
-            GuideSpokenText(
-                text: session.lastConfessionSentence,
-                size: spokenSize
-            )
-
-            GuideSpokenText(
-                text: "I want to tell God that I am sorry for the things that I have done and ask God to forgive me. My sins are:",
-                size: spokenSize
-            )
-
-            VStack(alignment: .leading, spacing: listSpacing) {
-                ForEach(session.selectedItems) { item in
-                    GuideSpokenText(text: item.statement, size: spokenSize)
+    private var fullPageLayout: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                guideHeader(showsIntro: true)
+                ForEach(steps) { step in
+                    stepCard(step)
                 }
+                closingLogo
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 8)
+            .padding(.bottom, 20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.soft, for: .bottom)
+        .safeAreaBar(edge: .bottom, spacing: 0) {
+            fullPageBottomBar
+        }
+    }
 
-                if !session.trimmedSomethingElse.isEmpty {
-                    GuideSpokenText(text: session.trimmedSomethingElse, size: spokenSize)
+    private var stepByStepLayout: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            stepHeader
+
+            TabView(selection: $session.guideStepIndex) {
+                ForEach(steps) { step in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 18) {
+                            stepCard(step)
+
+                            if step == .afterConfession {
+                                closingLogo
+                            }
+                        }
+                        .padding(.horizontal, 18)
+                        .padding(.top, 8)
+                        .padding(.bottom, 20)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .scrollEdgeEffectStyle(.soft, for: .top)
+                    .scrollEdgeEffectStyle(.soft, for: .bottom)
+                    .tag(step.rawValue)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .privacySensitive()
-
-            GuideSpokenText(
-                text: "I will try not to do these things that are wrong anymore. For these and all of my sins, I am truly sorry.",
-                size: spokenSize
-            )
+            .tabViewStyle(.page(indexDisplayMode: .never))
+        }
+        .safeAreaBar(edge: .bottom, spacing: 0) {
+            stepBottomBar
         }
     }
 
-    private var penanceCard: some View {
-        GuideCard(step: 4, title: "Penance") {
-            GuideInstructionText(
-                text: "Listen to the penance the priest gives you to do after confession.",
-                size: instructionSize
-            )
-        }
-    }
+    private func guideHeader(showsIntro: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 12) {
+                BilingualHeadingView(
+                    title: GuideHeadings.guide,
+                    showLatin: settings.showLatin,
+                    primaryFont: .system(.largeTitle, design: .serif, weight: .bold),
+                    secondaryFont: .system(.title3, design: .serif),
+                    color: GratiaTheme.ivory
+                )
+                .accessibilityAddTraits(.isHeader)
 
-    private var prayerCard: some View {
-        GuideCard(step: 5, title: "Prayer of sorrow") {
-            GlassSegmentedPicker(
-                options: PrayerOption.allCases,
-                selection: $session.prayerChoice,
-                title: { $0.title },
-                preferredColumns: 2
-            )
+                LatinToggleButton(settings: settings)
+            }
 
-            GuideInstructionText(text: "Say it aloud.", size: instructionSize)
+            GratiaOrnament()
 
-            if let prayerText = session.prayerChoice.prayerText {
-                GuideSpokenText(text: prayerText, size: spokenSize)
-                    .privacySensitive()
-            } else {
-                GuideInstructionText(
-                    text: "Use your own words to tell God you are sorry for your sins.",
+            if showsIntro {
+                RubricText(
+                    text: "Say the large serif words aloud. Smaller text is guidance for you.",
                     size: instructionSize
                 )
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var absolutionCard: some View {
-        GuideCard(step: 6, title: "Absolution and final blessing") {
-            GuideInstructionText(
-                text: "The priest gives you absolution and blesses you. Answer:",
-                size: instructionSize
+    private var stepHeader: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 10) {
+                    textSizeControls
+                        .fixedSize(horizontal: true, vertical: false)
+                    Spacer(minLength: 8)
+                    LatinToggleButton(settings: settings)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    textSizeControls
+                    LatinToggleButton(settings: settings)
+                }
+            }
+
+            BilingualHeadingView(
+                title: GuideHeadings.guide,
+                showLatin: settings.showLatin,
+                primaryFont: .system(.title2, design: .serif, weight: .bold),
+                secondaryFont: .system(.subheadline, design: .serif),
+                color: GratiaTheme.ivory
             )
-            GuideSpokenText(text: "Amen.", size: spokenSize)
+            .accessibilityAddTraits(.isHeader)
+
+            progressView
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 6)
+        .padding(.bottom, 8)
+    }
+
+    private var progressView: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Step \(clampedStepIndex + 1) of \(steps.count)")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(GratiaTheme.rubric)
+
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(GratiaTheme.ivory.opacity(0.10))
+
+                    Capsule()
+                        .fill(GratiaTheme.accent.opacity(0.85))
+                        .frame(width: proxy.size.width * CGFloat(clampedStepIndex + 1) / CGFloat(steps.count))
+                }
+            }
+            .frame(height: 3)
+            .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("Step \(clampedStepIndex + 1) of \(steps.count)"))
+    }
+
+    @ViewBuilder
+    private func stepCard(_ step: GuideStep) -> some View {
+        switch step {
+        case .signOfTheCross:
+            GuideCard(step: step.number, title: step.title, showLatin: settings.showLatin) {
+                RubricText(
+                    text: "The priest welcomes you. Make the Sign of the Cross together and say:",
+                    size: instructionSize
+                )
+                PrayerBlock(text: Prayers.signOfTheCross, showLatin: settings.showLatin, spokenSize: spokenSize)
+                RubricText(
+                    text: "Optional. The priest may read a short passage from Scripture. Listen quietly.",
+                    size: instructionSize
+                )
+            }
+
+        case .confiteor:
+            GuideCard(step: step.number, title: step.title, showLatin: settings.showLatin) {
+                RubricText(text: "As a preparation, say the Confiteor:", size: instructionSize)
+                PrayerBlock(text: Prayers.confiteor, showLatin: settings.showLatin, spokenSize: spokenSize)
+            }
+
+        case .confession:
+            GuideCard(step: step.number, title: step.title, showLatin: settings.showLatin) {
+                RubricText(text: "Say:", size: instructionSize)
+                confessionOpening
+                GuideSpokenText(text: "My sins are:", size: spokenSize)
+                selectedSinsList
+                GuideSpokenText(
+                    text: "For these and all the sins of my past life, I am sorry.",
+                    size: spokenSize
+                )
+            }
+
+        case .penance:
+            GuideCard(step: step.number, title: step.title, showLatin: settings.showLatin) {
+                RubricText(
+                    text: "Listen to the penance the priest gives you to do after confession.",
+                    size: instructionSize
+                )
+                PenancePrayersButton {
+                    isShowingPenancePrayers = true
+                }
+            }
+
+        case .actOfContrition:
+            GuideCard(step: step.number, title: step.title, showLatin: settings.showLatin) {
+                GlassSegmentedPicker(
+                    options: PrayerOption.allCases,
+                    selection: $session.prayerChoice,
+                    title: { $0.title },
+                    preferredColumns: 2
+                )
+
+                RubricText(text: "Say it aloud.", size: instructionSize)
+
+                if let prayerText = session.prayerChoice.prayerText {
+                    PrayerBlock(text: prayerText, showLatin: settings.showLatin, spokenSize: spokenSize)
+                        .privacySensitive()
+                } else {
+                    RubricText(
+                        text: "Use your own words to tell God you are sorry for your sins.",
+                        size: instructionSize
+                    )
+                }
+            }
+
+        case .absolution:
+            GuideCard(step: step.number, title: step.title, showLatin: settings.showLatin) {
+                RubricText(text: "Said by the priest only", size: instructionSize)
+                PrayerBlock(text: Prayers.absolution, showLatin: settings.showLatin, spokenSize: spokenSize)
+            }
+
+        case .afterConfession:
+            GuideCard(step: step.number, title: step.title, showLatin: settings.showLatin) {
+                RubricText(
+                    text: "Return to the pew to do your penance and offer a final prayer.",
+                    size: instructionSize
+                )
+                PenancePrayersButton {
+                    isShowingPenancePrayers = true
+                }
+            }
         }
     }
 
-    private var afterConfessionCard: some View {
-        GuideCard(step: 7, title: "After confession") {
-            GuideInstructionText(
-                text: "Return to the pew to do your penance and offer a final prayer.",
-                size: instructionSize
+    @ViewBuilder
+    private var confessionOpening: some View {
+        if settings.showLatin {
+            PrayerBlock(
+                text: PrayerText(latin: Prayers.opening.latin, english: session.lastConfessionSentence),
+                showLatin: true,
+                spokenSize: spokenSize
             )
+        } else {
+            GuideSpokenText(text: session.lastConfessionSentence, size: spokenSize)
         }
+    }
+
+    private var selectedSinsList: some View {
+        VStack(alignment: .leading, spacing: listSpacing) {
+            ForEach(session.selectedItems) { item in
+                GuideSpokenText(text: item.statement, size: spokenSize)
+            }
+
+            if !session.trimmedSomethingElse.isEmpty {
+                GuideSpokenText(text: session.trimmedSomethingElse, size: spokenSize)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .privacySensitive()
     }
 
     private var closingLogo: some View {
@@ -190,7 +330,7 @@ struct ConfessionGuideView: View {
             .padding(.bottom, 6)
     }
 
-    private var bottomBar: some View {
+    private var fullPageBottomBar: some View {
         GlassEffectContainer(spacing: 12) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 10) {
@@ -210,6 +350,82 @@ struct ConfessionGuideView: View {
         .padding(.horizontal, 16)
         .padding(.top, 8)
         .padding(.bottom, 6)
+    }
+
+    private var stepBottomBar: some View {
+        GlassEffectContainer(spacing: 12) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    stepBackButton
+                    stepPrimaryButton
+                }
+
+                VStack(spacing: 10) {
+                    stepBackButton
+                    stepPrimaryButton
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 6)
+    }
+
+    private var stepBackButton: some View {
+        Button {
+            guard clampedStepIndex > 0 else {
+                return
+            }
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) {
+                session.guideStepIndex = clampedStepIndex - 1
+            }
+        } label: {
+            Text("Back")
+                .font(.headline)
+                .lineLimit(nil)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.glass)
+        .tint(GratiaTheme.ivory)
+        .controlSize(.large)
+        .buttonBorderShape(.capsule)
+        .disabled(clampedStepIndex == 0)
+        .accessibilityHint(Text("Go to the previous step"))
+    }
+
+    @ViewBuilder
+    private var stepPrimaryButton: some View {
+        if clampedStepIndex < steps.count - 1 {
+            Button {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) {
+                    session.guideStepIndex = clampedStepIndex + 1
+                }
+            } label: {
+                Text("Next")
+                    .font(.headline)
+                    .lineLimit(nil)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glassProminent)
+            .tint(GratiaTheme.accentDeep)
+            .controlSize(.large)
+            .buttonBorderShape(.capsule)
+            .accessibilityHint(Text("Go to the next step"))
+        } else {
+            Button {
+                isShowingFinishConfirmation = true
+            } label: {
+                Text("Finish")
+                    .font(.headline)
+                    .lineLimit(nil)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glassProminent)
+            .tint(GratiaTheme.accentDeep)
+            .controlSize(.large)
+            .buttonBorderShape(.capsule)
+            .accessibilityHint(Text("Asks before erasing your selections and returning home"))
+        }
     }
 
     private var textSizeControls: some View {
@@ -236,9 +452,7 @@ struct ConfessionGuideView: View {
 
     private var finishButton: some View {
         Button {
-            withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) {
-                session.finish()
-            }
+            isShowingFinishConfirmation = true
         } label: {
             Text("Finish")
                 .font(.headline)
@@ -250,6 +464,12 @@ struct ConfessionGuideView: View {
         .tint(GratiaTheme.accentDeep)
         .controlSize(.large)
         .buttonBorderShape(.capsule)
-        .accessibilityHint(Text("Erases your selections and returns to the home screen"))
+        .accessibilityHint(Text("Asks before erasing your selections and returning home"))
+    }
+
+    private func finishGuide() {
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) {
+            session.finish()
+        }
     }
 }

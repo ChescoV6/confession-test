@@ -9,6 +9,26 @@ enum GratiaTheme {
     static let secondaryText = Color(hex: 0xABA6B5)
     static let accent = Color(hex: 0xD4B26A)
     static let accentDeep = Color(hex: 0x4A3719)
+    static let rubric = Color(hex: 0xE0836F)
+}
+
+struct GratiaOrnament: View {
+    var body: some View {
+        HStack(spacing: 10) {
+            Rectangle()
+                .fill(GratiaTheme.accent.opacity(0.35))
+                .frame(width: 42, height: 1)
+
+            Text("†")
+                .font(.system(.title3, design: .serif))
+                .foregroundStyle(GratiaTheme.accent)
+
+            Rectangle()
+                .fill(GratiaTheme.accent.opacity(0.35))
+                .frame(width: 42, height: 1)
+        }
+        .accessibilityHidden(true)
+    }
 }
 
 extension Color {
