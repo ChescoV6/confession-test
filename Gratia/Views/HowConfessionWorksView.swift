@@ -70,35 +70,40 @@ private extension HowConfessionWorksView {
         StepSummary(
             id: 1,
             title: BilingualSectionTitle(english: "Sign of the Cross", latin: "Signum Crucis"),
-            detail: "The priest welcomes you. Begin together with the Sign of the Cross. He may also read a short passage of Scripture."
+            detail: "The priest welcomes you. Begin together with the Sign of the Cross."
         ),
         StepSummary(
             id: 2,
+            title: BilingualSectionTitle(english: "Scripture reading", latin: "Lectio Scripturae"),
+            detail: "Optional. The priest may read a short passage from Scripture."
+        ),
+        StepSummary(
+            id: 3,
             title: BilingualSectionTitle(english: "Confiteor", latin: "Confiteor"),
             detail: "As a preparation, confess your sins with the Confiteor."
         ),
         StepSummary(
-            id: 3,
+            id: 4,
             title: BilingualSectionTitle(english: "Confession", latin: "Confessio"),
-            detail: "Tell the priest your sins simply. Gratia puts the words together from the sins you selected."
+            detail: "Tell the priest your sins. Gratia puts the words together from the sins you selected."
         ),
         StepSummary(
-            id: 4,
+            id: 5,
             title: BilingualSectionTitle(english: "Penance", latin: "Paenitentia"),
             detail: "Listen to the penance the priest gives you to do after confession."
         ),
         StepSummary(
-            id: 5,
+            id: 6,
             title: BilingualSectionTitle(english: "Act of Contrition", latin: "Actus Contritionis"),
             detail: "Say an Act of Contrition aloud, or pray in your own words."
         ),
         StepSummary(
-            id: 6,
-            title: BilingualSectionTitle(english: "Absolution", latin: "Absolutio"),
-            detail: "The priest gives absolution. Answer: “Amen.”"
+            id: 7,
+            title: BilingualSectionTitle(english: "Absolution and final blessing", latin: "Absolutio et Benedictio Finalis"),
+            detail: "The priest gives you absolution and blesses you. Answer: “Amen.”"
         ),
         StepSummary(
-            id: 7,
+            id: 8,
             title: BilingualSectionTitle(english: "After confession", latin: "Post Confessionem"),
             detail: "Return to the pew to do your penance and offer a final prayer."
         )

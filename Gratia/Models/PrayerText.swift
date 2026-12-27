@@ -59,6 +59,7 @@ enum Prayers {
 
 enum GuideStep: Int, CaseIterable, Identifiable, Hashable, Sendable {
     case signOfTheCross
+    case scriptureReading
     case confiteor
     case confession
     case penance
@@ -73,6 +74,8 @@ enum GuideStep: Int, CaseIterable, Identifiable, Hashable, Sendable {
         switch self {
         case .signOfTheCross:
             return BilingualSectionTitle(english: "Sign of the Cross", latin: "Signum Crucis")
+        case .scriptureReading:
+            return BilingualSectionTitle(english: "Scripture reading", latin: "Lectio Scripturae")
         case .confiteor:
             return BilingualSectionTitle(english: "Confiteor", latin: "Confiteor")
         case .confession:
@@ -82,7 +85,7 @@ enum GuideStep: Int, CaseIterable, Identifiable, Hashable, Sendable {
         case .actOfContrition:
             return BilingualSectionTitle(english: "Act of Contrition", latin: "Actus Contritionis")
         case .absolution:
-            return BilingualSectionTitle(english: "Absolution", latin: "Absolutio")
+            return BilingualSectionTitle(english: "Absolution and final blessing", latin: "Absolutio et Benedictio Finalis")
         case .afterConfession:
             return BilingualSectionTitle(english: "After confession", latin: "Post Confessionem")
         }
@@ -205,7 +208,7 @@ enum SimpleGuideStep: Int, CaseIterable, Identifiable, Hashable, Sendable {
         case .contrition:
             return BilingualSectionTitle(english: "Prayer of Contrition", latin: "Actus Contritionis")
         case .absolution:
-            return BilingualSectionTitle(english: "Absolution", latin: "Absolutio")
+            return BilingualSectionTitle(english: "Absolution and final blessing", latin: "Absolutio et Benedictio Finalis")
         case .afterConfession:
             return BilingualSectionTitle(english: "After confession", latin: "Post Confessionem")
         }

@@ -426,10 +426,13 @@ struct SimpleModeFlowView: View {
             simpleOpeningBlock
 
         case .confessionSins:
-            GuideSpokenText(text: "My sins are:", size: simpleSpokenSize)
+            GuideSpokenText(
+                text: "I want to tell God that I am sorry for the things that I have done and ask God to forgive me. My sins are:",
+                size: simpleSpokenSize
+            )
             simpleSelectedSinsList
             GuideSpokenText(
-                text: "For these and all the sins of my past life, I am sorry.",
+                text: "I will try not to do these things that are wrong anymore. For these and all of my sins, I am truly sorry.",
                 size: simpleSpokenSize
             )
             Button {
@@ -462,6 +465,10 @@ struct SimpleModeFlowView: View {
         case .absolution:
             RubricText(text: "Said by the priest only", size: simpleRubricSize)
             PrayerBlock(text: Prayers.absolution, showLatin: settings.showLatin, spokenSize: simpleSpokenSize)
+            RubricText(
+                text: "The priest gives you a final blessing. Answer: “Amen.”",
+                size: simpleRubricSize
+            )
 
         case .afterConfession:
             RubricText(

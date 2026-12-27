@@ -220,8 +220,12 @@ struct ConfessionGuideView: View {
                     size: instructionSize
                 )
                 PrayerBlock(text: Prayers.signOfTheCross, showLatin: settings.showLatin, spokenSize: spokenSize)
+            }
+
+        case .scriptureReading:
+            GuideCard(step: step.number, title: step.title, showLatin: settings.showLatin) {
                 RubricText(
-                    text: "Optional. The priest may read a short passage from Scripture. Listen quietly.",
+                    text: "Optional. The priest may read a short passage from Scripture.",
                     size: instructionSize
                 )
             }
@@ -281,6 +285,10 @@ struct ConfessionGuideView: View {
             GuideCard(step: step.number, title: step.title, showLatin: settings.showLatin) {
                 RubricText(text: "Said by the priest only", size: instructionSize)
                 PrayerBlock(text: Prayers.absolution, showLatin: settings.showLatin, spokenSize: spokenSize)
+                RubricText(
+                    text: "The priest gives you a final blessing. Answer: “Amen.”",
+                    size: instructionSize
+                )
             }
 
         case .afterConfession:
