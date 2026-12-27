@@ -1266,12 +1266,12 @@ private struct LaunchPersonPainter {
             )
         }
 
-        drawHair(in: &context, pose: currentPose, layer: .back, fireLight: fireLight, heavenLight: heavenLight, burn: burn, scream: scream)
         drawNeck(in: &context, pose: currentPose, fireLight: fireLight, heavenLight: heavenLight)
         drawRobe(in: &context, pose: currentPose, fireLight: fireLight, heavenLight: heavenLight)
         drawCharredHem(in: &context, pose: currentPose, burn: burn, time: time)
         drawRobeFolds(in: &context, pose: currentPose, fireLight: fireLight, heavenLight: heavenLight)
         drawRobeRim(in: &context, pose: currentPose, fireLight: fireLight, heavenLight: heavenLight)
+        drawHair(in: &context, pose: currentPose, layer: .back, fireLight: fireLight, heavenLight: heavenLight, burn: burn, scream: scream)
         drawArm(in: &context, shoulder: arms.leftShoulder, control: arms.leftControl, hand: arms.leftHand, fireLight: fireLight, heavenLight: heavenLight, burn: burn)
         drawHead(in: &context, center: currentPose.head, fireLight: fireLight, heavenLight: heavenLight, scream: scream)
         drawHair(in: &context, pose: currentPose, layer: .front, fireLight: fireLight, heavenLight: heavenLight, burn: burn, scream: scream)
@@ -1476,119 +1476,219 @@ private struct LaunchPersonPainter {
         scream: CGFloat
     ) {
         let time = elapsed
-        let lift = CGFloat(min(1.08, state.hairLift))
-        let laggedPose = self.pose(at: max(0.0, time - 0.16))
-        var motionLag = CGPoint(
-            x: (pose.head.x - laggedPose.head.x) * -1.15,
-            y: (pose.head.y - laggedPose.head.y) * -1.25
+        let lagged = self.pose(at: max(0.0, time - 0.14))
+
+        let waistNow = CGPoint(x: pose.hip.x, y: pose.hip.y + 4)
+        let waistLagged = CGPoint(x: lagged.hip.x, y: lagged.hip.y + 4)
+        let shoulderNow = CGPoint(x: pose.shoulder.x, y: pose.shoulder.y + 8)
+        let shoulderLagged = CGPoint(x: lagged.shoulder.x, y: lagged.shoulder.y + 8)
+        let waist = dampedHairPoint(waistNow, lagged: waistLagged, weight: 0.62, limit: 10)
+        let shoulder = dampedHairPoint(shoulderNow, lagged: shoulderLagged, weight: 0.60, limit: 8)
+
+        let heat = CGFloat(state.isYes ? state.fireIntensity : 1.0)
+        let calm = CGFloat(state.isYes ? state.heavenLight : 0.0)
+        let head = pose.head
+
+        func endOffset(_ phase: CGFloat) -> CGPoint {
+            let fireAngle = CGFloat(2.0 * Double.pi * time / 3.0) + phase
+            let fireX = sin(fireAngle) * 4.6 * heat
+            let fireY = -(2.8 + 2.4 * sin(fireAngle + 0.45)) * heat
+            let calmAngle = CGFloat(time * 1.15) + phase * 0.8
+            let calmX = sin(calmAngle) * 2.0 * calm
+            let calmY = (-1.1 + sin(calmAngle + 0.9)) * calm
+            return CGPoint(x: fireX + calmX, y: fireY + calmY)
+        }
+
+        if layer == .back {
+            let root = CGPoint(x: head.x, y: head.y - 20)
+            let c1 = CGPoint(x: head.x + 1.0, y: head.y + 22)
+            let c2 = CGPoint(x: shoulder.x - 2, y: waist.y - (waist.y - shoulder.y) * 0.42)
+            let backOffset = endOffset(0.55)
+            let end = CGPoint(x: waist.x + backOffset.x, y: waist.y + backOffset.y)
+            drawHairSection(
+                in: &context,
+                root: root,
+                c1: c1,
+                c2: c2,
+                end: end,
+                rootWidth: 27,
+                midWidth: 48,
+                endWidth: 11,
+                fireLight: fireLight,
+                heavenLight: heavenLight,
+                burn: burn,
+                time: time,
+                phase: 0.55
+            )
+            return
+        }
+
+        let leftRoot = CGPoint(x: head.x - 12, y: head.y - 11)
+        let leftC1 = CGPoint(x: head.x - 23, y: head.y + 24)
+        let leftC2 = CGPoint(
+            x: shoulder.x - pose.halfShoulder * 0.50,
+            y: shoulder.y + (waist.y - shoulder.y) * 0.60
         )
-        motionLag.x = max(-26, min(26, motionLag.x))
-        motionLag.y = max(-34, min(34, motionLag.y))
+        let leftOffset = endOffset(-0.35)
+        let leftEnd = CGPoint(x: waist.x - 25 + leftOffset.x * 0.9, y: waist.y - 2 + leftOffset.y * 0.9)
+        drawHairSection(
+            in: &context,
+            root: leftRoot,
+            c1: leftC1,
+            c2: leftC2,
+            end: leftEnd,
+            rootWidth: 14,
+            midWidth: 24,
+            endWidth: 6,
+            fireLight: fireLight,
+            heavenLight: heavenLight,
+            burn: burn * 0.6,
+            time: time,
+            phase: -0.35
+        )
+
+        let rightRoot = CGPoint(x: head.x + 12, y: head.y - 11)
+        let rightC1 = CGPoint(x: head.x + 23, y: head.y + 24)
+        let rightC2 = CGPoint(
+            x: shoulder.x + pose.halfShoulder * 0.50,
+            y: shoulder.y + (waist.y - shoulder.y) * 0.60
+        )
+        let rightOffset = endOffset(1.15)
+        let rightEnd = CGPoint(x: waist.x + 25 + rightOffset.x * 0.9, y: waist.y - 2 + rightOffset.y * 0.9)
+        drawHairSection(
+            in: &context,
+            root: rightRoot,
+            c1: rightC1,
+            c2: rightC2,
+            end: rightEnd,
+            rootWidth: 14,
+            midWidth: 24,
+            endWidth: 6,
+            fireLight: fireLight,
+            heavenLight: heavenLight,
+            burn: burn * 0.6,
+            time: time,
+            phase: 1.15
+        )
+    }
+
+    private func drawHairSection(
+        in context: inout GraphicsContext,
+        root: CGPoint,
+        c1: CGPoint,
+        c2: CGPoint,
+        end: CGPoint,
+        rootWidth: CGFloat,
+        midWidth: CGFloat,
+        endWidth: CGFloat,
+        fireLight: CGFloat,
+        heavenLight: CGFloat,
+        burn: CGFloat,
+        time: Double,
+        phase: CGFloat
+    ) {
+        let ribbon = hairRibbonPath(
+            root: root,
+            c1: c1,
+            c2: c2,
+            end: end,
+            rootWidth: rootWidth,
+            midWidth: midWidth,
+            endWidth: endWidth
+        )
+
+        context.fill(
+            ribbon,
+            with: .linearGradient(
+                Gradient(colors: [Color(hex: 0x0A080D), Color(hex: 0x0B080D), Color(hex: 0x140D13)]),
+                startPoint: root,
+                endPoint: end
+            )
+        )
+
+        if fireLight > 0.01 {
+            context.fill(
+                ribbon,
+                with: .linearGradient(
+                    Gradient(colors: [
+                        Color.clear,
+                        Color(hex: 0x8A3B20).opacity(0.16 * fireLight),
+                        Color(hex: 0xFFB05A).opacity(0.26 * fireLight)
+                    ]),
+                    startPoint: c1,
+                    endPoint: end
+                )
+            )
+        }
+
+        if heavenLight > 0.01 {
+            context.fill(
+                ribbon,
+                with: .linearGradient(
+                    Gradient(colors: [
+                        Color(hex: 0xFFD8A0).opacity(0.20 * heavenLight),
+                        Color(hex: 0xE8B174).opacity(0.08 * heavenLight),
+                        Color.clear
+                    ]),
+                    startPoint: root,
+                    endPoint: CGPoint(x: end.x, y: root.y + (end.y - root.y) * 0.62)
+                )
+            )
+        }
 
         let warmth = max(fireLight, heavenLight)
-        let strandCount = layer == .back ? 13 : 6
+        if warmth > 0.01 {
+            let sheenOffset = midWidth * 0.16
 
-        for index in 0..<strandCount {
-            let globalIndex = layer == .back ? index : index + 21
-            let seed = Double(globalIndex) * 1.731 + 0.4
-            let fraction = Double(index) / Double(max(1, strandCount - 1))
-            let side: CGFloat = layer == .back ? (-16 + CGFloat(fraction) * 32) : (-19 + CGFloat(fraction) * 38)
-            let rootY: CGFloat = layer == .back ? (-5 + abs(CGFloat(fraction) - 0.5) * 10) : (-11 + CGFloat(fraction) * 7)
-            let root = CGPoint(x: pose.head.x + side, y: pose.head.y + rootY)
-            let length = CGFloat(
-                (layer == .back ? 126.0 : 96.0) + hash01(seed + 2.2) * (layer == .back ? 54.0 : 38.0)
+            var sheen = Path()
+            sheen.move(to: CGPoint(x: root.x - rootWidth * 0.16, y: root.y + (end.y - root.y) * 0.12))
+            sheen.addCurve(
+                to: CGPoint(x: end.x - endWidth * 0.14, y: end.y - (end.y - root.y) * 0.06),
+                control1: CGPoint(x: c1.x - sheenOffset, y: c1.y),
+                control2: CGPoint(x: c2.x - sheenOffset, y: c2.y)
             )
-            let outward: CGFloat = side == 0 ? 0 : (side > 0 ? 1 : -1)
-
-            let t1 = time * 1.65 + seed * 2.1 - 0.55
-            let t2 = time * 1.25 + seed * 3.4 - 0.95
-            let wave1 = CGFloat(sin(t1) * 0.65 + (valueNoise(time * 0.9 + seed) - 0.5) * 1.4)
-            let wave2 = CGFloat(sin(t2) * 0.9 + (valueNoise(time * 0.7 + seed * 1.7 + 3.0) - 0.5) * 1.6)
-            let spread = outward * (layer == .back ? 20.0 : 26.0) * CGFloat(0.5 + hash01(seed + 5.1) * 0.8)
-            let gravityY = length * CGFloat(1.0 - 1.42 * Double(lift))
-            let gravityX = spread * CGFloat(0.45 + 0.85 * lift) + outward * 6.0
-
-            let c1 = CGPoint(
-                x: root.x + gravityX * 0.30 + wave1 * (5.0 + 9.0 * lift) + motionLag.x * 0.35,
-                y: root.y + gravityY * 0.36 + motionLag.y * 0.35
-            )
-            let c2 = CGPoint(
-                x: root.x + gravityX * 0.78 + wave2 * (8.0 + 16.0 * lift) + motionLag.x * 0.85,
-                y: root.y + gravityY * 0.80 + motionLag.y * 0.85
-            )
-            let tip = CGPoint(
-                x: root.x + gravityX + wave2 * (9.0 + 18.0 * lift) + motionLag.x,
-                y: root.y + gravityY + motionLag.y
-            )
-
-            var strand = Path()
-            strand.move(to: root)
-            strand.addCurve(to: tip, control1: c1, control2: c2)
-
-            let width = CGFloat(3.2 + hash01(seed + 7.3) * 4.2) * (layer == .back ? 1.0 : 0.82)
             context.stroke(
-                strand,
-                with: .color(Color(hex: 0x08060A)),
-                style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)
+                sheen,
+                with: .color(Color(hex: 0xFFC17A).opacity(0.20 * Double(warmth))),
+                style: StrokeStyle(lineWidth: 1.8, lineCap: .round)
             )
 
-            if warmth > 0.01 {
-                var highlight = Path()
-                highlight.move(to: CGPoint(x: root.x - 1.4, y: root.y))
-                highlight.addCurve(
-                    to: CGPoint(x: tip.x - 1.4, y: tip.y),
-                    control1: CGPoint(x: c1.x - 1.4, y: c1.y + 1),
-                    control2: CGPoint(x: c2.x - 1.4, y: c2.y + 1)
-                )
-                let alpha: Double = width > 5.0 ? 0.32 : 0.22
-                context.stroke(
-                    highlight,
-                    with: .color(Color(hex: 0xFFB36B).opacity(alpha * Double(warmth))),
-                    style: StrokeStyle(lineWidth: 1.4, lineCap: .round)
-                )
-            }
+            var sheen2 = Path()
+            sheen2.move(to: CGPoint(x: root.x + rootWidth * 0.18, y: root.y + (end.y - root.y) * 0.18))
+            sheen2.addCurve(
+                to: CGPoint(x: end.x + endWidth * 0.15, y: end.y - (end.y - root.y) * 0.10),
+                control1: CGPoint(x: c1.x + sheenOffset * 0.7, y: c1.y),
+                control2: CGPoint(x: c2.x + sheenOffset * 0.7, y: c2.y)
+            )
+            context.stroke(
+                sheen2,
+                with: .color(Color(hex: 0xFFB36B).opacity(0.10 * Double(warmth))),
+                style: StrokeStyle(lineWidth: 1.4, lineCap: .round)
+            )
+        }
 
-            let tipHeat = layer == .back ? burn * 0.85 : burn
-            if tipHeat > 0.02, hash01(seed + 9.4) > 0.35 {
-                let radius = CGFloat(2.0 + hash01(seed + 11.1) * 2.8)
-                context.fill(
-                    Path(ellipseIn: CGRect(
-                        x: tip.x - radius * 3.2,
-                        y: tip.y - radius * 3.2,
-                        width: radius * 6.4,
-                        height: radius * 6.4
-                    )),
-                    with: .color(Color(hex: 0xFF651E).opacity(0.20 * Double(tipHeat)))
-                )
-                context.fill(
-                    Path(ellipseIn: CGRect(x: tip.x - radius, y: tip.y - radius, width: radius * 2, height: radius * 2)),
-                    with: .color(Color(hex: 0xFFD27A).opacity(min(1.0, 0.9 * Double(tipHeat))))
-                )
-                if layer == .front || scream > 0.4 {
-                    let flicker = 0.7 + 0.5 * valueNoise(time * 4.5 + seed)
-                    let lickHeight = radius * 5.4 * CGFloat(flicker)
-                    let lick = flamePath(
-                        cx: tip.x,
-                        baseY: tip.y,
-                        width: radius * 2.6,
-                        height: lickHeight,
-                        time: time,
-                        seed: seed + 3.2
-                    )
-                    context.fill(
-                        lick,
-                        with: .linearGradient(
-                            Gradient(colors: [
-                                Color(hex: 0xB82C0D).opacity(0.0),
-                                Color(hex: 0xFF9A2E).opacity(0.7 * Double(tipHeat)),
-                                Color(hex: 0xFFF0B0).opacity(0.85 * Double(tipHeat))
-                            ]),
-                            startPoint: CGPoint(x: tip.x, y: tip.y - lickHeight),
-                            endPoint: CGPoint(x: tip.x, y: tip.y)
-                        )
-                    )
-                }
-            }
+        if burn > 0.02 {
+            let flicker = 0.78 + 0.22 * sin(time * 2.1 + Double(phase))
+            let glow = Double(burn) * flicker
+            let radius = max(2.4, endWidth * 0.45)
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: end.x - radius * 3.4,
+                    y: end.y - radius * 3.4,
+                    width: radius * 6.8,
+                    height: radius * 6.8
+                )),
+                with: .color(Color(hex: 0xFF651E).opacity(0.16 * glow))
+            )
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: end.x - radius * 0.55,
+                    y: end.y - radius * 0.55,
+                    width: radius * 1.1,
+                    height: radius * 1.1
+                )),
+                with: .color(Color(hex: 0xFFD07A).opacity(min(0.85, 0.75 * glow)))
+            )
         }
     }
 
@@ -2267,6 +2367,79 @@ private func designTransform(for size: CGSize) -> CGAffineTransform {
     let originY = (size.height - 780 * scale) / 2
     return CGAffineTransform(translationX: originX, y: originY)
         .scaledBy(x: scale, y: scale)
+}
+
+private func dampedHairPoint(_ point: CGPoint, lagged: CGPoint, weight: CGFloat, limit: CGFloat) -> CGPoint {
+    let dx = max(-limit, min(limit, (lagged.x - point.x) * weight))
+    let dy = max(-limit, min(limit, (lagged.y - point.y) * weight))
+    return CGPoint(x: point.x + dx, y: point.y + dy)
+}
+
+private func hairRibbonPath(
+    root: CGPoint,
+    c1: CGPoint,
+    c2: CGPoint,
+    end: CGPoint,
+    rootWidth: CGFloat,
+    midWidth: CGFloat,
+    endWidth: CGFloat
+) -> Path {
+    let steps = 24
+    var centers: [CGPoint] = []
+    var widths: [CGFloat] = []
+    centers.reserveCapacity(steps + 1)
+    widths.reserveCapacity(steps + 1)
+
+    for step in 0...steps {
+        let t = CGFloat(step) / CGFloat(steps)
+        let mt = 1 - t
+        let x = mt * mt * mt * root.x + 3 * mt * mt * t * c1.x + 3 * mt * t * t * c2.x + t * t * t * end.x
+        let y = mt * mt * mt * root.y + 3 * mt * mt * t * c1.y + 3 * mt * t * t * c2.y + t * t * t * end.y
+        centers.append(CGPoint(x: x, y: y))
+        let averageEnds = (rootWidth + endWidth) * 0.5
+        let bulge = (midWidth - averageEnds) * sin(t * .pi)
+        widths.append(max(2, rootWidth + (endWidth - rootWidth) * t + bulge))
+    }
+
+    var left: [CGPoint] = []
+    var right: [CGPoint] = []
+    left.reserveCapacity(steps + 1)
+    right.reserveCapacity(steps + 1)
+
+    for index in 0...steps {
+        let previous = centers[max(0, index - 1)]
+        let next = centers[min(steps, index + 1)]
+        let dx = next.x - previous.x
+        let dy = next.y - previous.y
+        let length = max(0.001, sqrt(dx * dx + dy * dy))
+        let nx = -dy / length
+        let ny = dx / length
+        let half = widths[index] * 0.5
+        left.append(CGPoint(x: centers[index].x + nx * half, y: centers[index].y + ny * half))
+        right.append(CGPoint(x: centers[index].x - nx * half, y: centers[index].y - ny * half))
+    }
+
+    var path = Path()
+    path.move(to: left[0])
+    for index in 1...steps {
+        path.addLine(to: left[index])
+    }
+
+    let tipCenter = centers[steps]
+    let previousCenter = centers[steps - 1]
+    let tipDx = tipCenter.x - previousCenter.x
+    let tipDy = tipCenter.y - previousCenter.y
+    let tipLength = max(0.001, sqrt(tipDx * tipDx + tipDy * tipDy))
+    let tipControl = CGPoint(
+        x: tipCenter.x + tipDx / tipLength * widths[steps] * 0.45,
+        y: tipCenter.y + tipDy / tipLength * widths[steps] * 0.45
+    )
+    path.addQuadCurve(to: right[steps], control: tipControl)
+    for index in stride(from: steps - 1, through: 0, by: -1) {
+        path.addLine(to: right[index])
+    }
+    path.closeSubpath()
+    return path
 }
 
 private func flamePath(
