@@ -243,6 +243,12 @@ private struct LaunchAnswerScene: View {
 
             LaunchWordsView(text: answer.speechText, opacity: state.wordsOpacity, isNo: answer == .no)
                 .frame(width: size.width, height: size.height)
+
+            if state.blackoutOpacity > 0.001 {
+                Color.black
+                    .opacity(state.blackoutOpacity)
+                    .ignoresSafeArea()
+            }
         }
         .frame(width: size.width, height: size.height)
     }
@@ -291,7 +297,7 @@ private struct LaunchSceneState {
 
     var smokeAmount: Double {
         if !isYes {
-            return 0.16 * smoothstep(0.0, 1.6, elapsed)
+            return 0.18 * smoothstep(0.0, 1.4, elapsed)
         }
         let rise = smoothstep(0.7, 1.8, elapsed)
         let settle = 1.0 - 0.55 * smoothstep(3.5, 5.2, elapsed)
@@ -327,13 +333,6 @@ private struct LaunchSceneState {
         return smoothstep(3.1, 5.0, elapsed)
     }
 
-    var uprightAmount: Double {
-        guard isYes else {
-            return 0
-        }
-        return smoothstep(2.6, 4.5, elapsed)
-    }
-
     var wipeAmount: Double {
         guard isYes else {
             return 0
@@ -348,13 +347,6 @@ private struct LaunchSceneState {
             return 0
         }
         return smoothstep(4.15, 5.3, elapsed)
-    }
-
-    var cowerAmount: Double {
-        if !isYes {
-            return 0.86
-        }
-        return 1.0 - uprightAmount * 0.92
     }
 
     var fireLight: Double {
@@ -376,7 +368,36 @@ private struct LaunchSceneState {
         if isYes {
             return smoothstep(4.15, 4.75, elapsed)
         }
-        return smoothstep(0.6, 1.15, elapsed)
+        return smoothstep(2.35, 2.95, elapsed)
+    }
+
+    var blackoutOpacity: Double {
+        guard !isYes else {
+            return 0
+        }
+        return smoothstep(5.05, 5.8, elapsed)
+    }
+
+    var burnAmount: Double {
+        if isYes {
+            return smoothstep(0.0, 0.7, elapsed) * (1.0 - smoothstep(2.2, 4.2, elapsed))
+        }
+        return smoothstep(0.2, 1.3, elapsed)
+    }
+
+    var screamAmount: Double {
+        guard !isYes else {
+            return 0
+        }
+        return smoothstep(1.95, 2.5, elapsed)
+    }
+
+    var hairLift: Double {
+        if isYes {
+            return 0.18 + 0.35 * heavenAmount + 0.42 * rayAmount + 0.12 * lookUpAmount
+        }
+        let heat = 0.22 + 0.20 * smoothstep(0.8, 2.0, elapsed)
+        return min(0.9, heat + 0.34 * screamAmount + 0.06 * sin(elapsed * 2.7))
     }
 
     var shimmerStrength: Float {
@@ -421,7 +442,7 @@ private struct LaunchHellBackdropCanvas: View {
 
     var body: some View {
         Canvas { context, size in
-            let painter = LaunchHellBackdropPainter(elapsed: state.elapsed)
+            let painter = LaunchHellBackdropPainter(elapsed: state.elapsed, showsFaintLight: !state.isYes)
             painter.draw(in: &context, size: size)
         }
         .accessibilityHidden(true)
@@ -442,6 +463,7 @@ private struct LaunchHeavenBackdropCanvas: View {
 
 private struct LaunchHellBackdropPainter {
     let elapsed: Double
+    let showsFaintLight: Bool
 
     func draw(in context: inout GraphicsContext, size: CGSize) {
         let width = size.width
@@ -479,7 +501,150 @@ private struct LaunchHellBackdropPainter {
         drawCavernLayer(in: &context, width: width, height: height, depth: 0)
         drawCavernLayer(in: &context, width: width, height: height, depth: 1)
         drawCavernLayer(in: &context, width: width, height: height, depth: 2)
+        drawPitAndLedge(in: &context, size: size)
         drawLavaCracks(in: &context, width: width, height: height)
+        if showsFaintLight {
+            drawFaintLight(in: &context, size: size)
+        }
+    }
+
+    private func drawPitAndLedge(in context: inout GraphicsContext, size: CGSize) {
+        let scale = min(size.width / 390, size.height / 780)
+        let originX = (size.width - 390 * scale) / 2
+        let originY = (size.height - 780 * scale) / 2
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: originX + x * scale, y: originY + y * scale)
+        }
+
+        let pulse = 0.68 + 0.32 * sin(elapsed * 1.25 + 0.4)
+
+        var leftWall = Path()
+        leftWall.move(to: p(-30, 450))
+        leftWall.addLine(to: p(34, 462))
+        leftWall.addLine(to: p(52, 512))
+        leftWall.addLine(to: p(28, 558))
+        leftWall.addLine(to: p(46, 610))
+        leftWall.addLine(to: p(20, 668))
+        leftWall.addLine(to: p(38, 730))
+        leftWall.addLine(to: p(14, 800))
+        leftWall.addLine(to: p(-30, 800))
+        leftWall.closeSubpath()
+        context.fill(
+            leftWall,
+            with: .linearGradient(
+                Gradient(colors: [Color(hex: 0x160B0C), Color(hex: 0x0A0607)]),
+                startPoint: p(0, 450),
+                endPoint: p(20, 790)
+            )
+        )
+
+        var ledge = Path()
+        ledge.move(to: p(112, 476))
+        ledge.addLine(to: p(150, 468))
+        ledge.addLine(to: p(196, 472))
+        ledge.addLine(to: p(246, 466))
+        ledge.addLine(to: p(300, 470))
+        ledge.addLine(to: p(360, 463))
+        ledge.addLine(to: p(420, 468))
+        ledge.addLine(to: p(420, 660))
+        ledge.addLine(to: p(374, 636))
+        ledge.addLine(to: p(332, 642))
+        ledge.addLine(to: p(292, 606))
+        ledge.addLine(to: p(264, 616))
+        ledge.addLine(to: p(226, 574))
+        ledge.addLine(to: p(192, 584))
+        ledge.addLine(to: p(162, 540))
+        ledge.addLine(to: p(128, 546))
+        ledge.addLine(to: p(112, 512))
+        ledge.closeSubpath()
+        context.fill(
+            ledge,
+            with: .linearGradient(
+                Gradient(colors: [Color(hex: 0x1A0D0E), Color(hex: 0x100809), Color(hex: 0x070405)]),
+                startPoint: p(220, 464),
+                endPoint: p(250, 650)
+            )
+        )
+
+        var ledgeRim = Path()
+        ledgeRim.move(to: p(112, 476))
+        ledgeRim.addLine(to: p(150, 468))
+        ledgeRim.addLine(to: p(196, 472))
+        ledgeRim.addLine(to: p(246, 466))
+        ledgeRim.addLine(to: p(300, 470))
+        ledgeRim.addLine(to: p(360, 463))
+        ledgeRim.addLine(to: p(420, 468))
+        context.stroke(ledgeRim, with: .color(Color(hex: 0x050304)), style: StrokeStyle(lineWidth: max(2, 5 * scale), lineCap: .round, lineJoin: .round))
+        var rimLight = ledgeRim
+        context.stroke(rimLight, with: .color(Color(hex: 0xFF7A28).opacity(0.22 * pulse)), style: StrokeStyle(lineWidth: max(1, 2 * scale), lineCap: .round, lineJoin: .round))
+
+        var frontRock = Path()
+        frontRock.move(to: p(-30, 756))
+        frontRock.addLine(to: p(58, 724))
+        frontRock.addLine(to: p(116, 744))
+        frontRock.addLine(to: p(196, 718))
+        frontRock.addLine(to: p(278, 742))
+        frontRock.addLine(to: p(344, 716))
+        frontRock.addLine(to: p(420, 742))
+        frontRock.addLine(to: p(420, 810))
+        frontRock.addLine(to: p(-30, 810))
+        frontRock.closeSubpath()
+        context.fill(frontRock, with: .color(Color(hex: 0x080405)))
+    }
+
+    private func drawFaintLight(in context: inout GraphicsContext, size: CGSize) {
+        let scale = min(size.width / 390, size.height / 780)
+        let originX = (size.width - 390 * scale) / 2
+        let originY = (size.height - 780 * scale) / 2
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: originX + x * scale, y: originY + y * scale)
+        }
+
+        let wake = smoothstep(0.9, 2.6, elapsed)
+        let breathe = 0.78 + 0.22 * sin(elapsed * 1.4 + 0.7)
+        let strength = 0.85 * wake * breathe
+        guard strength > 0.01 else {
+            return
+        }
+
+        let topCenter = p(216, -20)
+        context.fill(
+            Path(ellipseIn: CGRect(
+                x: topCenter.x - 92 * scale,
+                y: topCenter.y - 58 * scale,
+                width: 184 * scale,
+                height: 210 * scale
+            )),
+            with: .radialGradient(
+                Gradient(colors: [
+                    Color(hex: 0xFFEDC8).opacity(0.30 * strength),
+                    Color(hex: 0xF4C894).opacity(0.12 * strength),
+                    Color.clear
+                ]),
+                center: p(216, 46),
+                startRadius: 0,
+                endRadius: 120 * scale
+            )
+        )
+
+        var shaft = Path()
+        shaft.move(to: p(196, -20))
+        shaft.addLine(to: p(236, -20))
+        shaft.addLine(to: p(288, 430))
+        shaft.addLine(to: p(150, 430))
+        shaft.closeSubpath()
+        context.fill(
+            shaft,
+            with: .linearGradient(
+                Gradient(colors: [
+                    Color(hex: 0xFFE9C4).opacity(0.22 * strength),
+                    Color(hex: 0xFFD9A4).opacity(0.10 * strength),
+                    Color.clear
+                ]),
+                startPoint: p(216, -20),
+                endPoint: p(220, 420)
+            )
+        )
     }
 
     private func drawCavernLayer(
@@ -709,7 +874,7 @@ private struct LaunchHeavenBackdropPainter {
             )
         )
 
-        let glowCenter = CGPoint(x: width * 0.47, y: height * 0.16)
+        let glowCenter = CGPoint(x: width * 0.50, y: height * 0.16)
         context.fill(
             Path(ellipseIn: CGRect(x: -width * 0.25, y: -height * 0.35, width: width * 1.5, height: height * 0.95)),
             with: .radialGradient(
@@ -789,7 +954,7 @@ private struct LaunchHeavenBackdropPainter {
             return
         }
 
-        let origin = CGPoint(x: width * 0.46, y: -height * 0.08)
+        let origin = CGPoint(x: width * 0.50, y: -height * 0.08)
         let angles: [Double] = [-0.52, -0.34, -0.17, 0.0, 0.18, 0.35, 0.54]
         let reach = max(width, height) * 1.35
 
@@ -879,32 +1044,32 @@ private struct LaunchFirePainter {
 
         if fireLight > 0.01 {
             context.fill(
-                Path(ellipseIn: CGRect(x: 35, y: 500, width: 320, height: 170)),
+                Path(ellipseIn: CGRect(x: 18, y: 600, width: 354, height: 190)),
                 with: .radialGradient(
                     Gradient(colors: [
                         Color(hex: 0xFF7A24).opacity(0.5 * fireLight),
                         Color(hex: 0xD43A12).opacity(0.22 * fireLight),
                         Color.clear
                     ]),
-                    center: CGPoint(x: 195, y: 585),
+                    center: CGPoint(x: 195, y: 700),
                     startRadius: 0,
-                    endRadius: 165
+                    endRadius: 176
                 )
             )
         }
 
         if heavenLight > 0.01 {
             context.fill(
-                Path(ellipseIn: CGRect(x: 20, y: 420, width: 350, height: 240)),
+                Path(ellipseIn: CGRect(x: 10, y: 330, width: 370, height: 250)),
                 with: .radialGradient(
                     Gradient(colors: [
                         Color(hex: 0xFFE2A6).opacity(0.34 * heavenLight),
                         Color(hex: 0xF7B86A).opacity(0.12 * heavenLight),
                         Color.clear
                     ]),
-                    center: CGPoint(x: 195, y: 560),
+                    center: CGPoint(x: 195, y: 452),
                     startRadius: 0,
-                    endRadius: 180
+                    endRadius: 186
                 )
             )
         }
@@ -921,10 +1086,10 @@ private struct LaunchFirePainter {
             let speed = 0.12 + hash01(seed) * 0.05
             let phase = fract(elapsed * speed + Double(index) * 0.137)
             let fade = sin(phase * .pi)
-            let xBase: CGFloat = CGFloat(105 + hash01(seed + 1.0) * 180)
-            let x = xBase + CGFloat(sin(elapsed * 0.55 + seed) * 22.0 + (valueNoise(elapsed * 0.35 + seed) - 0.5) * 46.0)
-            let y = 560 - CGFloat(phase) * 380
-            let puffWidth = CGFloat(120 + hash01(seed + 2.0) * 120)
+            let xBase: CGFloat = CGFloat(72 + hash01(seed + 1.0) * 246)
+            let x = xBase + CGFloat(sin(elapsed * 0.55 + seed) * 24.0 + (valueNoise(elapsed * 0.35 + seed) - 0.5) * 50.0)
+            let y = 690 - CGFloat(phase) * 410
+            let puffWidth = CGFloat(116 + hash01(seed + 2.0) * 132)
             let puffHeight = puffWidth * 0.5
             let alpha = amount * (0.16 + 0.10 * hash01(seed + 3.0)) * fade
             guard alpha > 0.004 else {
@@ -958,19 +1123,22 @@ private struct LaunchFirePainter {
 
         let flames: [(x: CGFloat, baseY: CGFloat, width: CGFloat, height: CGFloat, seed: Double)] = front
             ? [
-                (118, 650, 64, 88, 1.4),
-                (154, 662, 56, 78, 3.1),
-                (195, 666, 68, 100, 5.2),
-                (236, 660, 54, 76, 7.4),
-                (274, 648, 62, 86, 9.3)
+                (56, 754, 64, 92, 1.4),
+                (102, 758, 58, 82, 3.1),
+                (152, 760, 62, 96, 5.2),
+                (196, 760, 70, 110, 7.4),
+                (242, 760, 60, 92, 9.3),
+                (288, 756, 58, 86, 11.2),
+                (332, 752, 64, 94, 13.1)
             ]
             : [
-                (70, 632, 104, 236, 0.8),
-                (112, 640, 86, 180, 2.6),
-                (150, 646, 76, 132, 4.4),
-                (240, 646, 76, 136, 6.2),
-                (278, 640, 86, 184, 8.1),
-                (320, 632, 102, 230, 10.4)
+                (48, 738, 96, 246, 0.8),
+                (92, 744, 88, 210, 2.6),
+                (136, 748, 78, 160, 4.4),
+                (190, 750, 86, 136, 12.1),
+                (232, 748, 78, 166, 6.2),
+                (280, 744, 88, 214, 8.1),
+                (328, 738, 98, 250, 10.4)
             ]
 
         for flame in flames {
@@ -1043,8 +1211,32 @@ private struct LaunchPersonCanvas: View {
     }
 }
 
+private struct PersonPose {
+    var head: CGPoint
+    var shoulder: CGPoint
+    var hip: CGPoint
+    var hem: CGPoint
+    var halfShoulder: CGFloat
+    var halfHem: CGFloat
+}
+
+private struct ArmPose {
+    let leftShoulder: CGPoint
+    let leftControl: CGPoint
+    let leftHand: CGPoint
+    let rightShoulder: CGPoint
+    let rightControl: CGPoint
+    let rightHand: CGPoint
+}
+
+private enum HairLayer {
+    case back
+    case front
+}
+
 private struct LaunchPersonPainter {
     let state: LaunchSceneState
+    private let ledgeLipY: CGFloat = 466
 
     private var elapsed: Double {
         state.elapsed
@@ -1053,48 +1245,375 @@ private struct LaunchPersonPainter {
     func draw(in context: inout GraphicsContext, size: CGSize) {
         context.transform = designTransform(for: size)
 
-        let cower = CGFloat(state.cowerAmount)
-        let lookUp = CGFloat(state.lookUpAmount)
-        let wipe = CGFloat(state.wipeAmount)
+        let time = elapsed
+        let currentPose = pose(at: time)
+        let arms = armPose(at: time, pose: currentPose)
         let fireLight = CGFloat(state.fireLight)
         let heavenLight = CGFloat(state.heavenLight)
-        let breath = CGFloat(sin(elapsed * 1.45))
-        let tremble = CGFloat(sin(elapsed * 6.8)) * cower * 0.6
+        let burn = CGFloat(state.burnAmount)
+        let scream = CGFloat(state.screamAmount)
 
-        let cx: CGFloat = 195
-        let floorY: CGFloat = 611
-        let leanX = -5 * cower + tremble
-        let hunch = 13 * cower
-        let shoulderY: CGFloat = 354 + hunch * 0.85 - breath
-        let headX = cx + leanX - lookUp * 1.5
-        let headY: CGFloat = 312 + hunch - breath * 0.6 - lookUp * 6
-        let halfShoulder: CGFloat = 44 - cower * 5
-        let halfHem: CGFloat = 55
-        let topShoulderY = shoulderY - 7
-
-        context.fill(
-            Path(ellipseIn: CGRect(x: cx - 88, y: floorY - 9, width: 176, height: 28)),
-            with: .radialGradient(
-                Gradient(colors: [Color.black.opacity(0.62), Color.black.opacity(0)]),
-                center: CGPoint(x: cx, y: floorY + 4),
-                startRadius: 0,
-                endRadius: 88
+        if currentPose.hem.y < 530 {
+            let center = CGPoint(x: currentPose.hem.x, y: currentPose.hem.y + 1)
+            context.fill(
+                Path(ellipseIn: CGRect(x: center.x - 76, y: center.y - 10, width: 152, height: 24)),
+                with: .radialGradient(
+                    Gradient(colors: [Color.black.opacity(0.55), Color.black.opacity(0)]),
+                    center: center,
+                    startRadius: 0,
+                    endRadius: 76
+                )
             )
-        )
+        }
 
-        let neckRect = CGRect(
-            x: headX - 8.5,
-            y: headY + 14,
-            width: 17,
-            height: max(12, shoulderY - headY - 4)
+        drawHair(in: &context, pose: currentPose, layer: .back, fireLight: fireLight, heavenLight: heavenLight, burn: burn, scream: scream)
+        drawNeck(in: &context, pose: currentPose, fireLight: fireLight, heavenLight: heavenLight)
+        drawRobe(in: &context, pose: currentPose, fireLight: fireLight, heavenLight: heavenLight)
+        drawCharredHem(in: &context, pose: currentPose, burn: burn, time: time)
+        drawRobeFolds(in: &context, pose: currentPose, fireLight: fireLight, heavenLight: heavenLight)
+        drawRobeRim(in: &context, pose: currentPose, fireLight: fireLight, heavenLight: heavenLight)
+        drawArm(in: &context, shoulder: arms.leftShoulder, control: arms.leftControl, hand: arms.leftHand, fireLight: fireLight, heavenLight: heavenLight, burn: burn)
+        drawHead(in: &context, center: currentPose.head, fireLight: fireLight, heavenLight: heavenLight, scream: scream)
+        drawHair(in: &context, pose: currentPose, layer: .front, fireLight: fireLight, heavenLight: heavenLight, burn: burn, scream: scream)
+        drawArm(in: &context, shoulder: arms.rightShoulder, control: arms.rightControl, hand: arms.rightHand, fireLight: fireLight, heavenLight: heavenLight, burn: burn)
+        drawBurnFissures(in: &context, pose: currentPose, arms: arms, burn: burn, scream: scream)
+    }
+
+    private func climbC(at time: Double) -> Double {
+        0.55 * smoothstep(0.12, 0.72, time) + 0.45 * smoothstep(0.78, 1.45, time)
+    }
+
+    private func hangPose(c: Double) -> PersonPose {
+        let cc = CGFloat(c)
+        let cx: CGFloat = 184 + 4 * cc
+        return PersonPose(
+            head: CGPoint(x: cx - 1, y: 510 - 26 * cc),
+            shoulder: CGPoint(x: cx, y: 545 - 28 * cc),
+            hip: CGPoint(x: cx, y: 635 - 27 * cc),
+            hem: CGPoint(x: cx, y: 745 - 26 * cc),
+            halfShoulder: 36,
+            halfHem: 47
         )
-        let neck = Path(roundedRect: neckRect, cornerRadius: 8.5, style: .continuous)
+    }
+
+    private func pose(at time: Double) -> PersonPose {
+        if state.isYes {
+            let haul = smoothstep(1.55, 2.35, time)
+            let stand = smoothstep(2.35, 3.45, time)
+            let hangingTop = hangPose(c: 1)
+            let crouch = PersonPose(
+                head: CGPoint(x: 199, y: 304),
+                shoulder: CGPoint(x: 198, y: 344),
+                hip: CGPoint(x: 196, y: 414),
+                hem: CGPoint(x: 195, y: 470),
+                halfShoulder: 36,
+                halfHem: 49
+            )
+            let standing = PersonPose(
+                head: CGPoint(x: 195, y: 190),
+                shoulder: CGPoint(x: 195, y: 234),
+                hip: CGPoint(x: 195, y: 385),
+                hem: CGPoint(x: 195, y: 470),
+                halfShoulder: 37,
+                halfHem: 49
+            )
+
+            var p: PersonPose
+            if time <= 1.55 {
+                p = hangPose(c: climbC(at: time))
+            } else {
+                let hauled = lerpPose(hangingTop, crouch, CGFloat(haul))
+                p = lerpPose(hauled, standing, CGFloat(stand))
+            }
+
+            let breath = sin(time * 1.45)
+            let breathWeight = 0.7 + 0.5 * stand
+            p.shoulder.y -= CGFloat(breath * breathWeight)
+            p.head.y -= CGFloat(breath * breathWeight * 0.7)
+            let look = smoothstep(4.15, 5.3, time)
+            p.head.y -= CGFloat(look) * 5.0
+            p.head.x += CGFloat(look) * 1.5
+            return p
+        } else {
+            let c0 = climbC(at: time)
+            let slip = smoothstep(1.5, 2.05, time)
+            let remaining = max(0.05, c0 * (1.0 - slip * 0.95))
+            var p = hangPose(c: remaining)
+            let reach = smoothstep(2.0, 2.65, time)
+            let writhe = sin(time * 4.9) * reach
+            p.shoulder.x += CGFloat(4.8 * writhe)
+            p.shoulder.y -= CGFloat(3.0 * reach)
+            p.hip.x -= CGFloat(3.2 * writhe)
+            p.hem.x -= CGFloat(2.6 * writhe)
+            p.head.x = p.shoulder.x - 1.0 + CGFloat(3.0 * reach + 2.0 * writhe)
+            p.head.y -= CGFloat(8.0 * reach) + CGFloat(cos(time * 4.9) * 1.8 * reach)
+            return p
+        }
+    }
+
+    private func lerpPose(_ a: PersonPose, _ b: PersonPose, _ t: CGFloat) -> PersonPose {
+        PersonPose(
+            head: mixPoint(a.head, b.head, t),
+            shoulder: mixPoint(a.shoulder, b.shoulder, t),
+            hip: mixPoint(a.hip, b.hip, t),
+            hem: mixPoint(a.hem, b.hem, t),
+            halfShoulder: a.halfShoulder + (b.halfShoulder - a.halfShoulder) * t,
+            halfHem: a.halfHem + (b.halfHem - a.halfHem) * t
+        )
+    }
+
+    private func armPose(at time: Double, pose: PersonPose) -> ArmPose {
+        let shoulderL = CGPoint(x: pose.shoulder.x - pose.halfShoulder + 4, y: pose.shoulder.y + 15)
+        let shoulderR = CGPoint(x: pose.shoulder.x + pose.halfShoulder - 4, y: pose.shoulder.y + 15)
+
+        if state.isYes {
+            let haul = smoothstep(1.55, 2.35, time)
+            let stand = smoothstep(2.35, 3.45, time)
+            let wipe = smoothstep(3.55, 4.15, time) * (1.0 - smoothstep(4.75, 5.35, time))
+            let climbActive = 1.0 - smoothstep(1.35, 1.6, time)
+
+            let liftL = max(0.0, sin(time * 7.4)) * 7.0 * climbActive
+            let liftR = max(0.0, sin(time * 7.4 + .pi)) * 7.0 * climbActive
+            let gripL = CGPoint(x: 204 - 2 * CGFloat(liftL / 7.0), y: ledgeLipY - CGFloat(liftL))
+            let gripR = CGPoint(x: 229 + 2 * CGFloat(liftR / 7.0), y: ledgeLipY - CGFloat(liftR))
+            let gripControlL = CGPoint(x: shoulderL.x - 18, y: shoulderL.y - 46)
+            let gripControlR = CGPoint(x: shoulderR.x + 20, y: shoulderR.y - 46)
+
+            let crouchHandL = CGPoint(x: pose.hem.x - 30, y: 461)
+            let crouchHandR = CGPoint(x: pose.hem.x + 32, y: 461)
+            let crouchControlL = CGPoint(x: pose.shoulder.x - 38, y: pose.shoulder.y + 54)
+            let crouchControlR = CGPoint(x: pose.shoulder.x + 40, y: pose.shoulder.y + 54)
+
+            let restHandL = CGPoint(x: pose.hem.x - pose.halfHem + 4, y: pose.hip.y + 4)
+            let restHandR = CGPoint(x: pose.hem.x + pose.halfHem - 4, y: pose.hip.y + 4)
+            let restControlL = CGPoint(x: shoulderL.x - 10, y: shoulderL.y + 58)
+            let restControlR = CGPoint(x: shoulderR.x + 10, y: shoulderR.y + 58)
+
+            let h = CGFloat(haul)
+            let s = CGFloat(stand)
+            var handL = mixPoint(mixPoint(gripL, crouchHandL, h), restHandL, s)
+            var controlL = mixPoint(mixPoint(gripControlL, crouchControlL, h), restControlL, s)
+            var handR = mixPoint(mixPoint(gripR, crouchHandR, h), restHandR, s)
+            var controlR = mixPoint(mixPoint(gripControlR, crouchControlR, h), restControlR, s)
+
+            let w = CGFloat(wipe)
+            let wipeHand = CGPoint(
+                x: pose.head.x + 12 + CGFloat(sin(time * 11.5)) * 3.2,
+                y: pose.head.y - 9 + CGFloat(sin(time * 9.0)) * 1.6
+            )
+            let wipeControl = CGPoint(x: pose.shoulder.x + pose.halfShoulder + 19, y: pose.shoulder.y - 18)
+            handR = mixPoint(handR, wipeHand, w)
+            controlR = mixPoint(controlR, wipeControl, w)
+
+            return ArmPose(
+                leftShoulder: shoulderL,
+                leftControl: controlL,
+                leftHand: handL,
+                rightShoulder: shoulderR,
+                rightControl: controlR,
+                rightHand: handR
+            )
+        } else {
+            let release = smoothstep(1.5, 1.95, time)
+            let reach = smoothstep(2.0, 2.7, time)
+            let climbActive = 1.0 - smoothstep(1.35, 1.6, time)
+
+            let liftL = max(0.0, sin(time * 7.4)) * 7.0 * climbActive
+            let liftR = max(0.0, sin(time * 7.4 + .pi)) * 7.0 * climbActive
+            let gripL = CGPoint(x: 204 - 2 * CGFloat(liftL / 7.0), y: ledgeLipY - CGFloat(liftL))
+            let gripR = CGPoint(x: 229 + 2 * CGFloat(liftR / 7.0), y: ledgeLipY - CGFloat(liftR))
+            let gripControlL = CGPoint(x: shoulderL.x - 18, y: shoulderL.y - 46)
+            let gripControlR = CGPoint(x: shoulderR.x + 20, y: shoulderR.y - 46)
+
+            let writhe = CGFloat(sin(time * 4.9))
+            let releaseHandL = CGPoint(
+                x: pose.shoulder.x - 36 + writhe * 6,
+                y: pose.shoulder.y - 6 + CGFloat(sin(time * 8.7)) * 9
+            )
+            let releaseControlL = CGPoint(x: shoulderL.x - 26, y: shoulderL.y - 4)
+            let releaseHandR = CGPoint(
+                x: pose.shoulder.x + 24 + writhe * 5,
+                y: pose.shoulder.y - 44 + CGFloat(sin(time * 7.3)) * 8
+            )
+            let releaseControlR = CGPoint(x: shoulderR.x + 24, y: shoulderR.y - 28)
+
+            let chestHandL = CGPoint(
+                x: pose.shoulder.x - 22 + writhe * 4,
+                y: pose.shoulder.y + 30 + CGFloat(cos(time * 4.9)) * 4
+            )
+            let chestControlL = CGPoint(x: shoulderL.x - 22, y: shoulderL.y + 18)
+            let lightReachR = CGPoint(
+                x: pose.shoulder.x + 31 + writhe * 6,
+                y: pose.shoulder.y - 154 + CGFloat(sin(time * 4.2)) * 7
+            )
+            let lightReachControlR = CGPoint(x: shoulderR.x + 36, y: shoulderR.y - 76)
+
+            let r = CGFloat(release)
+            let t = CGFloat(reach)
+            let handLa = mixPoint(releaseHandL, chestHandL, t)
+            let controlLa = mixPoint(releaseControlL, chestControlL, t)
+            let handRa = mixPoint(releaseHandR, lightReachR, t)
+            let controlRa = mixPoint(releaseControlR, lightReachControlR, t)
+
+            return ArmPose(
+                leftShoulder: shoulderL,
+                leftControl: mixPoint(gripControlL, controlLa, r),
+                leftHand: mixPoint(gripL, handLa, r),
+                rightShoulder: shoulderR,
+                rightControl: mixPoint(gripControlR, controlRa, r),
+                rightHand: mixPoint(gripR, handRa, r)
+            )
+        }
+    }
+
+    private func drawHair(
+        in context: inout GraphicsContext,
+        pose: PersonPose,
+        layer: HairLayer,
+        fireLight: CGFloat,
+        heavenLight: CGFloat,
+        burn: CGFloat,
+        scream: CGFloat
+    ) {
+        let time = elapsed
+        let lift = CGFloat(min(1.08, state.hairLift))
+        let laggedPose = self.pose(at: max(0.0, time - 0.16))
+        var motionLag = CGPoint(
+            x: (pose.head.x - laggedPose.head.x) * -1.15,
+            y: (pose.head.y - laggedPose.head.y) * -1.25
+        )
+        motionLag.x = max(-26, min(26, motionLag.x))
+        motionLag.y = max(-34, min(34, motionLag.y))
+
+        let warmth = max(fireLight, heavenLight)
+        let strandCount = layer == .back ? 13 : 6
+
+        for index in 0..<strandCount {
+            let globalIndex = layer == .back ? index : index + 21
+            let seed = Double(globalIndex) * 1.731 + 0.4
+            let fraction = Double(index) / Double(max(1, strandCount - 1))
+            let side: CGFloat = layer == .back ? (-16 + CGFloat(fraction) * 32) : (-19 + CGFloat(fraction) * 38)
+            let rootY: CGFloat = layer == .back ? (-5 + abs(CGFloat(fraction) - 0.5) * 10) : (-11 + CGFloat(fraction) * 7)
+            let root = CGPoint(x: pose.head.x + side, y: pose.head.y + rootY)
+            let length = CGFloat(
+                (layer == .back ? 126.0 : 96.0) + hash01(seed + 2.2) * (layer == .back ? 54.0 : 38.0)
+            )
+            let outward: CGFloat = side == 0 ? 0 : (side > 0 ? 1 : -1)
+
+            let t1 = time * 1.65 + seed * 2.1 - 0.55
+            let t2 = time * 1.25 + seed * 3.4 - 0.95
+            let wave1 = CGFloat(sin(t1) * 0.65 + (valueNoise(time * 0.9 + seed) - 0.5) * 1.4)
+            let wave2 = CGFloat(sin(t2) * 0.9 + (valueNoise(time * 0.7 + seed * 1.7 + 3.0) - 0.5) * 1.6)
+            let spread = outward * (layer == .back ? 20.0 : 26.0) * CGFloat(0.5 + hash01(seed + 5.1) * 0.8)
+            let gravityY = length * CGFloat(1.0 - 1.42 * Double(lift))
+            let gravityX = spread * CGFloat(0.45 + 0.85 * lift) + outward * 6.0
+
+            let c1 = CGPoint(
+                x: root.x + gravityX * 0.30 + wave1 * (5.0 + 9.0 * lift) + motionLag.x * 0.35,
+                y: root.y + gravityY * 0.36 + motionLag.y * 0.35
+            )
+            let c2 = CGPoint(
+                x: root.x + gravityX * 0.78 + wave2 * (8.0 + 16.0 * lift) + motionLag.x * 0.85,
+                y: root.y + gravityY * 0.80 + motionLag.y * 0.85
+            )
+            let tip = CGPoint(
+                x: root.x + gravityX + wave2 * (9.0 + 18.0 * lift) + motionLag.x,
+                y: root.y + gravityY + motionLag.y
+            )
+
+            var strand = Path()
+            strand.move(to: root)
+            strand.addCurve(to: tip, control1: c1, control2: c2)
+
+            let width = CGFloat(3.2 + hash01(seed + 7.3) * 4.2) * (layer == .back ? 1.0 : 0.82)
+            context.stroke(
+                strand,
+                with: .color(Color(hex: 0x08060A)),
+                style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)
+            )
+
+            if warmth > 0.01 {
+                var highlight = Path()
+                highlight.move(to: CGPoint(x: root.x - 1.4, y: root.y))
+                highlight.addCurve(
+                    to: CGPoint(x: tip.x - 1.4, y: tip.y),
+                    control1: CGPoint(x: c1.x - 1.4, y: c1.y + 1),
+                    control2: CGPoint(x: c2.x - 1.4, y: c2.y + 1)
+                )
+                let alpha: Double = width > 5.0 ? 0.32 : 0.22
+                context.stroke(
+                    highlight,
+                    with: .color(Color(hex: 0xFFB36B).opacity(alpha * Double(warmth))),
+                    style: StrokeStyle(lineWidth: 1.4, lineCap: .round)
+                )
+            }
+
+            let tipHeat = layer == .back ? burn * 0.85 : burn
+            if tipHeat > 0.02, hash01(seed + 9.4) > 0.35 {
+                let radius = CGFloat(2.0 + hash01(seed + 11.1) * 2.8)
+                context.fill(
+                    Path(ellipseIn: CGRect(
+                        x: tip.x - radius * 3.2,
+                        y: tip.y - radius * 3.2,
+                        width: radius * 6.4,
+                        height: radius * 6.4
+                    )),
+                    with: .color(Color(hex: 0xFF651E).opacity(0.20 * Double(tipHeat)))
+                )
+                context.fill(
+                    Path(ellipseIn: CGRect(x: tip.x - radius, y: tip.y - radius, width: radius * 2, height: radius * 2)),
+                    with: .color(Color(hex: 0xFFD27A).opacity(min(1.0, 0.9 * Double(tipHeat))))
+                )
+                if layer == .front || scream > 0.4 {
+                    let flicker = 0.7 + 0.5 * valueNoise(time * 4.5 + seed)
+                    let lickHeight = radius * 5.4 * CGFloat(flicker)
+                    let lick = flamePath(
+                        cx: tip.x,
+                        baseY: tip.y,
+                        width: radius * 2.6,
+                        height: lickHeight,
+                        time: time,
+                        seed: seed + 3.2
+                    )
+                    context.fill(
+                        lick,
+                        with: .linearGradient(
+                            Gradient(colors: [
+                                Color(hex: 0xB82C0D).opacity(0.0),
+                                Color(hex: 0xFF9A2E).opacity(0.7 * Double(tipHeat)),
+                                Color(hex: 0xFFF0B0).opacity(0.85 * Double(tipHeat))
+                            ]),
+                            startPoint: CGPoint(x: tip.x, y: tip.y - lickHeight),
+                            endPoint: CGPoint(x: tip.x, y: tip.y)
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    private func drawNeck(
+        in context: inout GraphicsContext,
+        pose: PersonPose,
+        fireLight: CGFloat,
+        heavenLight: CGFloat
+    ) {
+        let neckRect = CGRect(
+            x: pose.head.x - 8,
+            y: pose.head.y + 15,
+            width: 16,
+            height: max(10, pose.shoulder.y - pose.head.y - 8)
+        )
+        let neck = Path(roundedRect: neckRect, cornerRadius: 8, style: .continuous)
+        let start = CGPoint(x: pose.head.x, y: pose.head.y + 15)
+        let end = CGPoint(x: pose.head.x, y: pose.shoulder.y + 6)
+
         context.fill(
             neck,
             with: .linearGradient(
-                Gradient(colors: [Color(hex: 0x130E16), Color(hex: 0x2D1B20)]),
-                startPoint: CGPoint(x: headX, y: headY + 14),
-                endPoint: CGPoint(x: headX, y: shoulderY + 8)
+                Gradient(colors: [Color(hex: 0x120C14), Color(hex: 0x2A191E)]),
+                startPoint: start,
+                endPoint: end
             )
         )
         if fireLight > 0.01 {
@@ -1102,8 +1621,8 @@ private struct LaunchPersonPainter {
                 neck,
                 with: .linearGradient(
                     Gradient(colors: [Color.clear, Color(hex: 0xA34D29).opacity(0.7 * fireLight)]),
-                    startPoint: CGPoint(x: headX, y: headY + 14),
-                    endPoint: CGPoint(x: headX, y: shoulderY + 8)
+                    startPoint: start,
+                    endPoint: end
                 )
             )
         }
@@ -1112,46 +1631,65 @@ private struct LaunchPersonPainter {
                 neck,
                 with: .linearGradient(
                     Gradient(colors: [Color(hex: 0xFFE4B2).opacity(0.55 * heavenLight), Color.clear]),
-                    startPoint: CGPoint(x: headX, y: headY + 10),
-                    endPoint: CGPoint(x: headX, y: shoulderY + 8)
+                    startPoint: start,
+                    endPoint: end
                 )
             )
         }
+    }
+
+    private func robePath(for pose: PersonPose) -> Path {
+        let leftShoulder = CGPoint(x: pose.shoulder.x - pose.halfShoulder, y: pose.shoulder.y + 5)
+        let rightShoulder = CGPoint(x: pose.shoulder.x + pose.halfShoulder, y: pose.shoulder.y + 5)
+        let neckTop = CGPoint(x: pose.shoulder.x, y: pose.shoulder.y - 6)
+        let leftHem = CGPoint(x: pose.hem.x - pose.halfHem, y: pose.hem.y)
+        let rightHem = CGPoint(x: pose.hem.x + pose.halfHem, y: pose.hem.y)
+        let torsoRise = max(20, pose.hip.y - pose.shoulder.y)
+        let skirtRise = max(20, pose.hem.y - pose.hip.y)
 
         var robe = Path()
-        robe.move(to: CGPoint(x: cx - halfShoulder, y: shoulderY))
+        robe.move(to: leftShoulder)
         robe.addCurve(
-            to: CGPoint(x: cx, y: topShoulderY),
-            control1: CGPoint(x: cx - halfShoulder * 0.72, y: shoulderY - 5),
-            control2: CGPoint(x: cx - halfShoulder * 0.30, y: topShoulderY - 1)
+            to: neckTop,
+            control1: CGPoint(x: leftShoulder.x + pose.halfShoulder * 0.16, y: pose.shoulder.y - 3),
+            control2: CGPoint(x: pose.shoulder.x - pose.halfShoulder * 0.34, y: pose.shoulder.y - 6)
         )
         robe.addCurve(
-            to: CGPoint(x: cx + halfShoulder, y: shoulderY),
-            control1: CGPoint(x: cx + halfShoulder * 0.30, y: topShoulderY - 1),
-            control2: CGPoint(x: cx + halfShoulder * 0.72, y: shoulderY - 5)
+            to: rightShoulder,
+            control1: CGPoint(x: pose.shoulder.x + pose.halfShoulder * 0.34, y: pose.shoulder.y - 6),
+            control2: CGPoint(x: rightShoulder.x - pose.halfShoulder * 0.16, y: pose.shoulder.y - 3)
         )
         robe.addCurve(
-            to: CGPoint(x: cx + halfHem, y: floorY - 4),
-            control1: CGPoint(x: cx + halfShoulder + 5, y: shoulderY + 78),
-            control2: CGPoint(x: cx + halfHem + 6, y: floorY - 132)
+            to: rightHem,
+            control1: CGPoint(x: rightShoulder.x + 8, y: pose.shoulder.y + torsoRise * 0.55),
+            control2: CGPoint(x: rightHem.x + 5, y: pose.hem.y - skirtRise * 0.55)
         )
-        robe.addQuadCurve(
-            to: CGPoint(x: cx - halfHem, y: floorY - 4),
-            control: CGPoint(x: cx - 2, y: floorY + 7)
-        )
+        robe.addQuadCurve(to: leftHem, control: CGPoint(x: pose.hem.x, y: pose.hem.y + 8))
         robe.addCurve(
-            to: CGPoint(x: cx - halfShoulder, y: shoulderY),
-            control1: CGPoint(x: cx - halfHem - 6, y: floorY - 132),
-            control2: CGPoint(x: cx - halfShoulder - 5, y: shoulderY + 78)
+            to: leftShoulder,
+            control1: CGPoint(x: leftHem.x - 5, y: pose.hem.y - skirtRise * 0.55),
+            control2: CGPoint(x: leftShoulder.x - 8, y: pose.shoulder.y + torsoRise * 0.55)
         )
         robe.closeSubpath()
+        return robe
+    }
+
+    private func drawRobe(
+        in context: inout GraphicsContext,
+        pose: PersonPose,
+        fireLight: CGFloat,
+        heavenLight: CGFloat
+    ) {
+        let robe = robePath(for: pose)
+        let top = pose.shoulder
+        let bottom = pose.hem
 
         context.fill(
             robe,
             with: .linearGradient(
-                Gradient(colors: [Color(hex: 0x14101A), Color(hex: 0x1D1620), Color(hex: 0x2A1B21)]),
-                startPoint: CGPoint(x: cx, y: topShoulderY),
-                endPoint: CGPoint(x: cx, y: floorY)
+                Gradient(colors: [Color(hex: 0x0D0A12), Color(hex: 0x18111B), Color(hex: 0x24151B)]),
+                startPoint: top,
+                endPoint: bottom
             )
         )
 
@@ -1161,12 +1699,12 @@ private struct LaunchPersonPainter {
                 with: .linearGradient(
                     Gradient(colors: [
                         Color.clear,
-                        Color(hex: 0x7A2E18).opacity(0.35 * fireLight),
-                        Color(hex: 0xD96524).opacity(0.8 * fireLight),
+                        Color(hex: 0x7A2E18).opacity(0.32 * fireLight),
+                        Color(hex: 0xD96524).opacity(0.76 * fireLight),
                         Color(hex: 0xFFC15C).opacity(0.9 * fireLight)
                     ]),
-                    startPoint: CGPoint(x: cx, y: topShoulderY + 20),
-                    endPoint: CGPoint(x: cx, y: floorY)
+                    startPoint: CGPoint(x: top.x, y: top.y + 24),
+                    endPoint: bottom
                 )
             )
             context.fill(
@@ -1175,10 +1713,10 @@ private struct LaunchPersonPainter {
                     Gradient(colors: [
                         Color.clear,
                         Color.clear,
-                        Color(hex: 0xFF8C3A).opacity(0.32 * fireLight)
+                        Color(hex: 0xFF8C3A).opacity(0.30 * fireLight)
                     ]),
-                    startPoint: CGPoint(x: cx - halfHem, y: floorY - 120),
-                    endPoint: CGPoint(x: cx + halfHem, y: floorY - 20)
+                    startPoint: CGPoint(x: pose.hem.x - pose.halfHem, y: pose.hem.y - 120),
+                    endPoint: CGPoint(x: pose.hem.x + pose.halfHem, y: pose.hem.y - 20)
                 )
             )
         }
@@ -1192,102 +1730,47 @@ private struct LaunchPersonPainter {
                         Color(hex: 0xF0B974).opacity(0.24 * heavenLight),
                         Color.clear
                     ]),
-                    startPoint: CGPoint(x: cx, y: topShoulderY - 6),
-                    endPoint: CGPoint(x: cx, y: floorY - 150)
+                    startPoint: CGPoint(x: top.x, y: top.y - 6),
+                    endPoint: CGPoint(x: top.x, y: top.y + (bottom.y - top.y) * 0.55)
                 )
             )
         }
-
-        drawRobeFolds(in: &context, cx: cx, shoulderY: shoulderY, fireLight: fireLight, heavenLight: heavenLight)
-
-        var rim = Path()
-        rim.move(to: CGPoint(x: cx + halfShoulder - 2, y: shoulderY + 12))
-        rim.addCurve(
-            to: CGPoint(x: cx + halfHem - 5, y: floorY - 28),
-            control1: CGPoint(x: cx + halfShoulder + 5, y: shoulderY + 86),
-            control2: CGPoint(x: cx + halfHem, y: floorY - 136)
-        )
-        let rimAlpha = 0.34 * max(fireLight, heavenLight)
-        if rimAlpha > 0.01 {
-            context.stroke(
-                rim,
-                with: .color(Color(hex: 0xFFC07A).opacity(Double(rimAlpha))),
-                style: StrokeStyle(lineWidth: 2.2, lineCap: .round)
-            )
-        }
-
-        let leftShoulder = CGPoint(x: cx - halfShoulder + 3, y: shoulderY + 16)
-        let leftRestElbow = CGPoint(x: cx - halfShoulder - 9, y: shoulderY + 82)
-        let leftCowerElbow = CGPoint(x: cx - halfShoulder - 3, y: shoulderY + 54)
-        let leftRestHand = CGPoint(x: cx - halfShoulder - 3, y: shoulderY + 150)
-        let leftCowerHand = CGPoint(x: cx - 20, y: shoulderY + 84)
-        let leftElbow = mixPoint(leftRestElbow, leftCowerElbow, cower)
-        let leftHand = mixPoint(leftRestHand, leftCowerHand, cower)
-        drawArm(
-            in: &context,
-            shoulder: leftShoulder,
-            control: leftElbow,
-            hand: leftHand,
-            fireLight: fireLight,
-            heavenLight: heavenLight
-        )
-
-        drawHead(
-            in: &context,
-            center: CGPoint(x: headX, y: headY),
-            fireLight: fireLight,
-            heavenLight: heavenLight
-        )
-
-        let rightShoulder = CGPoint(x: cx + halfShoulder - 3, y: shoulderY + 16)
-        let rightRestElbow = CGPoint(x: cx + halfShoulder + 9, y: shoulderY + 82)
-        let rightCowerElbow = CGPoint(x: cx + halfShoulder + 3, y: shoulderY + 56)
-        let rightRestHand = CGPoint(x: cx + halfShoulder + 3, y: shoulderY + 150)
-        let rightCowerHand = CGPoint(x: cx + 21, y: shoulderY + 86)
-        let baseRightElbow = mixPoint(rightRestElbow, rightCowerElbow, cower)
-        let baseRightHand = mixPoint(rightRestHand, rightCowerHand, cower)
-        let wipeHand = CGPoint(
-            x: headX + 12.5 + CGFloat(sin(elapsed * 11.5)) * 3.2,
-            y: headY - 4 + CGFloat(sin(elapsed * 9.0)) * 1.6
-        )
-        let wipeElbow = CGPoint(x: cx + halfShoulder + 16, y: shoulderY - 10)
-        let rightElbow = mixPoint(baseRightElbow, wipeElbow, wipe)
-        let rightHand = mixPoint(baseRightHand, wipeHand, wipe)
-        drawArm(
-            in: &context,
-            shoulder: rightShoulder,
-            control: rightElbow,
-            hand: rightHand,
-            fireLight: fireLight,
-            heavenLight: heavenLight
-        )
     }
 
     private func drawRobeFolds(
         in context: inout GraphicsContext,
-        cx: CGFloat,
-        shoulderY: CGFloat,
+        pose: PersonPose,
         fireLight: CGFloat,
         heavenLight: CGFloat
     ) {
-        let folds: [(startX: CGFloat, startY: CGFloat, endX: CGFloat, endY: CGFloat, bend: CGFloat, width: CGFloat)] = [
-            (-14, 92, -27, 186, -10, 3.2),
-            (10, 96, 22, 190, 9, 2.8),
-            (30, 118, 36, 178, 5, 2.2),
-            (-34, 116, -40, 174, -5, 2.0)
+        let length = max(20, pose.hem.y - pose.shoulder.y)
+        let folds: [(startX: CGFloat, endX: CGFloat, startT: CGFloat, endT: CGFloat, bend: CGFloat, width: CGFloat)] = [
+            (-0.24, -0.46, 0.42, 0.90, -4, 3.0),
+            (0.18, 0.36, 0.44, 0.92, 4, 2.6),
+            (0.44, 0.58, 0.52, 0.88, 2, 2.2),
+            (-0.52, -0.62, 0.50, 0.86, -2, 2.0)
         ]
         let lightAlpha = min(1.0, 0.20 * fireLight + 0.16 * heavenLight)
 
         for fold in folds {
-            let start = CGPoint(x: cx + fold.startX, y: shoulderY + fold.startY)
-            let end = CGPoint(x: cx + fold.endX, y: shoulderY + fold.endY)
-            let control = CGPoint(x: (start.x + end.x) / 2 + fold.bend, y: (start.y + end.y) / 2)
+            let start = CGPoint(
+                x: pose.shoulder.x + fold.startX * pose.halfShoulder,
+                y: pose.shoulder.y + length * fold.startT
+            )
+            let end = CGPoint(
+                x: pose.hem.x + fold.endX * pose.halfHem,
+                y: pose.shoulder.y + length * fold.endT
+            )
+            let control = CGPoint(
+                x: (start.x + end.x) / 2 + fold.bend,
+                y: (start.y + end.y) / 2
+            )
             var path = Path()
             path.move(to: start)
             path.addQuadCurve(to: end, control: control)
             context.stroke(
                 path,
-                with: .color(Color.black.opacity(0.24)),
+                with: .color(Color.black.opacity(0.22)),
                 style: StrokeStyle(lineWidth: fold.width, lineCap: .round)
             )
             if lightAlpha > 0.01 {
@@ -1300,28 +1783,108 @@ private struct LaunchPersonPainter {
         }
     }
 
+    private func drawRobeRim(
+        in context: inout GraphicsContext,
+        pose: PersonPose,
+        fireLight: CGFloat,
+        heavenLight: CGFloat
+    ) {
+        let alpha = 0.40 * max(fireLight, heavenLight)
+        guard alpha > 0.01 else {
+            return
+        }
+        let shoulder = CGPoint(x: pose.shoulder.x + pose.halfShoulder - 3, y: pose.shoulder.y + 12)
+        let hem = CGPoint(x: pose.hem.x + pose.halfHem - 5, y: pose.hem.y - 20)
+        var rim = Path()
+        rim.move(to: shoulder)
+        rim.addCurve(
+            to: hem,
+            control1: CGPoint(x: shoulder.x + 7, y: shoulder.y + (pose.hip.y - pose.shoulder.y) * 0.55),
+            control2: CGPoint(x: hem.x + 4, y: pose.hem.y - (pose.hem.y - pose.hip.y) * 0.55)
+        )
+        context.stroke(
+            rim,
+            with: .color(Color(hex: 0xFFC07A).opacity(Double(alpha))),
+            style: StrokeStyle(lineWidth: 2.0, lineCap: .round)
+        )
+    }
+
+    private func drawCharredHem(
+        in context: inout GraphicsContext,
+        pose: PersonPose,
+        burn: CGFloat,
+        time: Double
+    ) {
+        guard burn > 0.02 else {
+            return
+        }
+        let baseY = pose.hem.y
+        let leftX = pose.hem.x - pose.halfHem
+        let rightX = pose.hem.x + pose.halfHem
+        let pulse = 0.72 + 0.28 * sin(time * 3.1)
+        let heat = Double(burn) * pulse
+
+        for index in 0..<5 {
+            let t = (CGFloat(index) + 0.5) / 5
+            let x = leftX + (rightX - leftX) * t
+            let y = baseY + 2 + 2.5 * sin(t * .pi)
+            let radius = CGFloat(1.5 + hash01(Double(index) * 2.1 + 0.7) * 2.6)
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: x - radius * 4,
+                    y: y - radius * 4,
+                    width: radius * 8,
+                    height: radius * 8
+                )),
+                with: .color(Color(hex: 0xFF651E).opacity(0.18 * heat))
+            )
+            context.fill(
+                Path(ellipseIn: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2)),
+                with: .color(Color(hex: 0xFFC56A).opacity(0.8 * heat))
+            )
+        }
+
+        for index in 0..<3 {
+            let t = (CGFloat(index) + 0.7) / 3.4
+            let x = leftX + (rightX - leftX) * t
+            let width: CGFloat = 7 + CGFloat(index) * 2
+            let height: CGFloat = 9 + CGFloat(hash01(Double(index) * 3.3 + 1.3)) * 9
+            var notch = Path()
+            notch.move(to: CGPoint(x: x - width / 2, y: baseY + 2))
+            notch.addLine(to: CGPoint(x: x + width * 0.1, y: baseY - height))
+            notch.addLine(to: CGPoint(x: x + width / 2, y: baseY + 2))
+            notch.closeSubpath()
+            context.fill(notch, with: .color(Color(hex: 0x070408).opacity(0.92)))
+            context.stroke(
+                notch,
+                with: .color(Color(hex: 0xFF7A24).opacity(0.65 * heat)),
+                style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
+            )
+        }
+    }
+
     private func drawHead(
         in context: inout GraphicsContext,
         center: CGPoint,
         fireLight: CGFloat,
-        heavenLight: CGFloat
+        heavenLight: CGFloat,
+        scream: CGFloat
     ) {
-        let hairRect = CGRect(x: center.x - 20, y: center.y - 25, width: 40, height: 44)
-        let hair = Path(ellipseIn: hairRect)
-        context.fill(hair, with: .color(Color(hex: 0x0B080E)))
+        let hairCap = Path(ellipseIn: CGRect(x: center.x - 19, y: center.y - 25, width: 38, height: 42))
+        context.fill(hairCap, with: .color(Color(hex: 0x0B080E)))
         if fireLight > 0.01 {
             context.fill(
-                hair,
+                hairCap,
                 with: .linearGradient(
                     Gradient(colors: [Color.clear, Color(hex: 0x6E3220).opacity(0.45 * fireLight)]),
                     startPoint: CGPoint(x: center.x, y: center.y - 25),
-                    endPoint: CGPoint(x: center.x, y: center.y + 19)
+                    endPoint: CGPoint(x: center.x, y: center.y + 17)
                 )
             )
         }
         if heavenLight > 0.01 {
             context.fill(
-                hair,
+                hairCap,
                 with: .linearGradient(
                     Gradient(colors: [Color(hex: 0xFFE1AC).opacity(0.5 * heavenLight), Color.clear]),
                     startPoint: CGPoint(x: center.x, y: center.y - 25),
@@ -1330,14 +1893,13 @@ private struct LaunchPersonPainter {
             )
         }
 
-        let faceRect = CGRect(x: center.x - 16.5, y: center.y - 18.5, width: 33, height: 41)
-        let face = Path(ellipseIn: faceRect)
+        let face = Path(ellipseIn: CGRect(x: center.x - 15.5, y: center.y - 18.5, width: 31, height: 39))
         context.fill(
             face,
             with: .linearGradient(
-                Gradient(colors: [Color(hex: 0x140E16), Color(hex: 0x342025), Color(hex: 0x2A181C)]),
+                Gradient(colors: [Color(hex: 0x130D15), Color(hex: 0x322025), Color(hex: 0x28171B)]),
                 startPoint: CGPoint(x: center.x, y: center.y - 19),
-                endPoint: CGPoint(x: center.x, y: center.y + 23)
+                endPoint: CGPoint(x: center.x, y: center.y + 22)
             )
         )
         if fireLight > 0.01 {
@@ -1350,7 +1912,7 @@ private struct LaunchPersonPainter {
                         Color(hex: 0xF3A35A).opacity(0.62 * fireLight)
                     ]),
                     startPoint: CGPoint(x: center.x, y: center.y - 16),
-                    endPoint: CGPoint(x: center.x, y: center.y + 24)
+                    endPoint: CGPoint(x: center.x, y: center.y + 23)
                 )
             )
         }
@@ -1363,9 +1925,21 @@ private struct LaunchPersonPainter {
                         Color(hex: 0xE6AD72).opacity(0.25 * heavenLight),
                         Color.clear
                     ]),
-                    startPoint: CGPoint(x: center.x, y: center.y - 23),
+                    startPoint: CGPoint(x: center.x, y: center.y - 22),
                     endPoint: CGPoint(x: center.x, y: center.y + 14)
                 )
+            )
+        }
+
+        if scream > 0.05 {
+            let mouthHeight = CGFloat(5.0 + 7.0 * Double(scream))
+            let mouthRect = CGRect(x: center.x + 4.0, y: center.y + 10.5, width: 6.5, height: mouthHeight)
+            let mouth = Path(ellipseIn: mouthRect)
+            context.fill(mouth, with: .color(Color(hex: 0x020104).opacity(0.9 * Double(scream))))
+            context.stroke(
+                mouth,
+                with: .color(Color(hex: 0xFF7E36).opacity(0.35 * Double(scream * fireLight))),
+                style: StrokeStyle(lineWidth: 1.2)
             )
         }
     }
@@ -1376,13 +1950,14 @@ private struct LaunchPersonPainter {
         control: CGPoint,
         hand: CGPoint,
         fireLight: CGFloat,
-        heavenLight: CGFloat
+        heavenLight: CGFloat,
+        burn: CGFloat
     ) {
         var path = Path()
         path.move(to: shoulder)
         path.addQuadCurve(to: hand, control: control)
 
-        let width: CGFloat = 21
+        let width: CGFloat = 20
         context.stroke(
             path,
             with: .color(Color(hex: 0x17111C)),
@@ -1403,7 +1978,7 @@ private struct LaunchPersonPainter {
             )
         }
 
-        let handRect = CGRect(x: hand.x - 7, y: hand.y - 8.5, width: 14, height: 17)
+        let handRect = CGRect(x: hand.x - 6.5, y: hand.y - 8, width: 13, height: 16)
         let handPath = Path(ellipseIn: handRect)
         context.fill(
             handPath,
@@ -1433,6 +2008,108 @@ private struct LaunchPersonPainter {
                 )
             )
         }
+
+        if burn > 0.02 {
+            let hot = Double(burn) * (0.62 + 0.38 * sin(elapsed * 6.2 + Double(hand.x)))
+            let glowRadius: CGFloat = 17
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: hand.x - glowRadius,
+                    y: hand.y - glowRadius,
+                    width: glowRadius * 2,
+                    height: glowRadius * 2
+                )),
+                with: .radialGradient(
+                    Gradient(colors: [Color(hex: 0xFF7A22).opacity(0.30 * hot), Color.clear]),
+                    center: hand,
+                    startRadius: 0,
+                    endRadius: glowRadius
+                )
+            )
+            let fingertip = Path(ellipseIn: CGRect(x: hand.x - 5.5, y: hand.y - 5.0, width: 11, height: 11))
+            context.fill(fingertip, with: .color(Color(hex: 0x08050A).opacity(0.55 * Double(burn))))
+            context.stroke(
+                fingertip,
+                with: .color(Color(hex: 0xFF8E3A).opacity(0.7 * hot)),
+                style: StrokeStyle(lineWidth: 1.2)
+            )
+        }
+    }
+
+    private func drawBurnFissures(
+        in context: inout GraphicsContext,
+        pose: PersonPose,
+        arms: ArmPose,
+        burn: CGFloat,
+        scream: CGFloat
+    ) {
+        guard burn > 0.02 else {
+            return
+        }
+        let pulse = 0.7 + 0.3 * sin(elapsed * 5.2)
+        let heat = Double(burn) * (0.65 + 0.35 * pulse)
+        let s = pose.shoulder
+        let hs = pose.halfShoulder
+
+        var crack1 = Path()
+        crack1.move(to: CGPoint(x: s.x - hs * 0.55, y: s.y + 26))
+        crack1.addLine(to: CGPoint(x: s.x - hs * 0.30, y: s.y + 52))
+        crack1.addLine(to: CGPoint(x: s.x - hs * 0.48, y: s.y + 84))
+        drawEmberCrack(crack1, heat: heat, in: &context)
+
+        var crack2 = Path()
+        crack2.move(to: CGPoint(x: s.x + hs * 0.40, y: s.y + 42))
+        crack2.addLine(to: CGPoint(x: s.x + hs * 0.22, y: s.y + 66))
+        crack2.addLine(to: CGPoint(x: s.x + hs * 0.38, y: s.y + 96))
+        drawEmberCrack(crack2, heat: heat * 0.85, in: &context)
+
+        let upperArm = quadPoint(arms.rightShoulder, arms.rightControl, arms.rightHand, 0.55)
+        let wrist = mixPoint(upperArm, arms.rightHand, 0.55)
+        var armCrack = Path()
+        armCrack.move(to: upperArm)
+        armCrack.addLine(to: CGPoint(x: wrist.x - 3, y: wrist.y + 2))
+        armCrack.addLine(to: arms.rightHand)
+        drawEmberCrack(armCrack, heat: heat, in: &context)
+
+        var neckCrack = Path()
+        neckCrack.move(to: CGPoint(x: pose.head.x - 7, y: pose.head.y + 17))
+        neckCrack.addLine(to: CGPoint(x: pose.head.x - 4, y: pose.head.y + 29))
+        drawEmberCrack(neckCrack, heat: heat * 0.8, in: &context)
+
+        if scream > 0.05 {
+            for index in 0..<7 {
+                let seed = Double(index) * 2.7 + 1.1
+                let phase = fract(elapsed * (0.6 + hash01(seed) * 0.4) + hash01(seed + 2.2))
+                let originX = index % 2 == 0 ? pose.head.x - 14 : pose.head.x + 16
+                let originY = pose.head.y - 10
+                let x = originX + CGFloat((hash01(seed + 3.3) - 0.5) * 46.0 * phase)
+                let y = originY - CGFloat(phase) * CGFloat(60 + hash01(seed + 4.4) * 60)
+                let alpha = Double(scream) * sin(phase * .pi)
+                let radius = CGFloat(1.0 + hash01(seed + 5.5) * 1.4)
+                context.fill(
+                    Path(ellipseIn: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2)),
+                    with: .color(Color(hex: 0xFFD07A).opacity(0.85 * alpha))
+                )
+            }
+        }
+    }
+
+    private func drawEmberCrack(_ path: Path, heat: Double, in context: inout GraphicsContext) {
+        context.stroke(
+            path,
+            with: .color(Color(hex: 0xFF4B12).opacity(0.22 * heat)),
+            style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round)
+        )
+        context.stroke(
+            path,
+            with: .color(Color(hex: 0xFF7C22).opacity(0.70 * heat)),
+            style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round)
+        )
+        context.stroke(
+            path,
+            with: .color(Color(hex: 0xFFE29A).opacity(0.92 * heat)),
+            style: StrokeStyle(lineWidth: 1.0, lineCap: .round, lineJoin: .round)
+        )
     }
 }
 
@@ -1477,12 +2154,12 @@ private struct LaunchParticlesPainter {
             let fade = sin(phase * .pi)
             let spread = 26 + hash01(seed + 1.7) * 50
             let side: Double = hash01(seed + 2.9) > 0.5 ? 1 : -1
-            let startX: CGFloat = 195 + CGFloat(side * spread * 0.45)
+            let startX: CGFloat = 195 + CGFloat(side * spread * 0.95)
             let sway = CGFloat(
                 sin(elapsed * 1.4 + seed * 5.0) * 20.0 + (hash01(seed + 4.3) - 0.5) * 70.0 * phase
             )
             let x = startX + sway
-            let y = 608 - CGFloat(phase) * CGFloat(430 + hash01(seed + 5.1) * 160)
+            let y = 712 - CGFloat(phase) * CGFloat(450 + hash01(seed + 5.1) * 170)
             let radius = CGFloat(0.7 + hash01(seed + 6.3) * 2.0) * (1.0 - CGFloat(phase) * 0.45)
             let alpha = fade * fireFactor
             guard alpha > 0.01 else {
@@ -1520,7 +2197,7 @@ private struct LaunchParticlesPainter {
             let fade = sin(phase * .pi)
             let baseX = CGFloat(70 + hash01(seed + 2.0) * 250)
             let x = baseX + CGFloat(sin(elapsed * 0.7 + seed) * 18.0)
-            let y = 590 - CGFloat(phase) * 420
+            let y = 700 - CGFloat(phase) * 430
             let radius = CGFloat(1.0 + hash01(seed + 3.0) * 2.0)
             let alpha = state.ashAmount * fade * (0.55 + 0.45 * hash01(seed + 4.0))
             guard alpha > 0.01 else {
@@ -1631,6 +2308,14 @@ private func flamePath(
 
 private func mixPoint(_ a: CGPoint, _ b: CGPoint, _ t: CGFloat) -> CGPoint {
     CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)
+}
+
+private func quadPoint(_ a: CGPoint, _ control: CGPoint, _ b: CGPoint, _ t: CGFloat) -> CGPoint {
+    let mt = 1 - t
+    return CGPoint(
+        x: mt * mt * a.x + 2 * mt * t * control.x + t * t * b.x,
+        y: mt * mt * a.y + 2 * mt * t * control.y + t * t * b.y
+    )
 }
 
 private func fract(_ value: Double) -> Double {
