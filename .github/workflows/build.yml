@@ -131,6 +131,7 @@ jobs:
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$DERIVED_DATA_PATH" \
+            MARKETING_VERSION="1.0.$GITHUB_RUN_NUMBER" \
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
@@ -203,7 +204,7 @@ jobs:
           VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")"
           BUILD_NUMBER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")"
           test "$BUNDLE_ID" = "io.github.ChescoV6.Gratia"
-          test "$VERSION" = "1.0"
+          test "$VERSION" = "1.0.$GITHUB_RUN_NUMBER"
           test "$BUILD_NUMBER" = "$GITHUB_RUN_NUMBER"
           echo "Verified unsigned IPA: bundle ID $BUNDLE_ID, version $VERSION, build $BUILD_NUMBER"
           unzip -l "$IPA"

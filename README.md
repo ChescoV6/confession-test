@@ -201,10 +201,10 @@ If you cannot see **Developer Mode**, keep the phone connected, run the Sideload
 4. Installs Python 3.13 and Pillow 13.0.0, then runs `scripts/generate_icon.py`.
 5. Downloads XcodeGen 2.49.1, verifies its SHA-256 checksum, installs it under `$RUNNER_TEMP`, and runs `xcodegen generate --spec project.yml`.
 6. Runs the `GratiaTests` unit tests on the first available iPhone simulator with `xcodebuild test`.
-7. Runs a Release build for `generic/platform=iOS` with `CODE_SIGNING_ALLOWED=NO`, `CODE_SIGNING_REQUIRED=NO`, `CODE_SIGN_IDENTITY=""`, all output in `build/DerivedData`, with the full log written to `build/xcodebuild.log`. The build number is the workflow run number (`GITHUB_RUN_NUMBER`).
+7. Runs a Release build for `generic/platform=iOS` with `CODE_SIGNING_ALLOWED=NO`, `CODE_SIGNING_REQUIRED=NO`, `CODE_SIGN_IDENTITY=""`, all output in `build/DerivedData`, with the full log written to `build/xcodebuild.log`. The marketing version is `1.0.<run number>` and the build number is the workflow run number (`GITHUB_RUN_NUMBER`), so every published build has a newer version that BariStore recognizes as an update.
 8. On failure: prints the `error:` / `fatal error:` / `BUILD FAILED` / test lines in a log group and uploads the build and test logs to `Gratia-build-log`.
 9. Copies `Gratia.app` into `build/Payload/` and zips it as `build/Gratia.ipa`.
-10. Verifies the archive contains `Payload/Gratia.app/Gratia`, `Payload/Gratia.app/Assets.car`, and `Payload/Gratia.app/Info.plist`, and checks the bundle ID (`io.github.ChescoV6.Gratia`), version (`1.0`), and build number in the built `Info.plist`.
+10. Verifies the archive contains `Payload/Gratia.app/Gratia`, `Payload/Gratia.app/Assets.car`, and `Payload/Gratia.app/Info.plist`, and checks the bundle ID (`io.github.ChescoV6.Gratia`), version (`1.0.<run number>`), and build number (`<run number>`) in the built `Info.plist`.
 11. Uploads the verified file as the artifact **Gratia-unsigned-ipa**.
 12. On a successful build from `main`, the `publish` job downloads the IPA, renames it to `Gratia-<version>-<build>-unsigned.ipa`, generates `SHA256.txt` and the AltStore/BariStore source file `apps.json` with the latest three builds, and creates or updates the rolling **`latest`** GitHub release (marked as Latest) with those assets.
 
@@ -338,7 +338,7 @@ Status bar and navigation bars are dark: `UIUserInterfaceStyle` is `Dark`, `.pre
 
 - **Bundle ID:** `io.github.ChescoV6.Gratia`
 - **Display name:** `Gratia`
-- **Version:** `1.0` (build `1`)
+- **Version:** `1.0` (build `1`) locally; CI release builds use `1.0.<run number>` (build `<run number>`) so BariStore detects each new build as an update.
 - **Deployment target:** iOS 26.0 (iPhone only, portrait only)
 - **Language:** Swift 6, `SWIFT_STRICT_CONCURRENCY = complete`
 - **UI:** SwiftUI only for the app; `UIKit` is imported only for `UIApplication.shared.isIdleTimerDisabled` (keeping the guide awake), which has no SwiftUI equivalent.
